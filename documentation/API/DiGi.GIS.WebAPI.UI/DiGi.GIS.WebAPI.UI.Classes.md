@@ -259,7 +259,7 @@ Implements [Dispose\(\)](https://learn.microsoft.com/en-us/dotnet/api/system.idi
 
 ## GISHarnessHost\.SystemPromptAsync\(CancellationToken\) Method
 
-Builds the system prompt: the GIS rules from [HarnessGISPromptFileName](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessGISPromptFileName 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessGISPromptFileName') followed by the index of the callable endpoints\.
+Builds the system prompt: the GIS rules from [HarnessGISPromptFileName](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessGISPromptFileName 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessGISPromptFileName'), the public API address [GISWebAPIUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISWebAPIUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISWebAPIUri') that links are built on, and the index of the callable endpoints\.
 
 ```csharp
 public System.Threading.Tasks.Task<string?> SystemPromptAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));

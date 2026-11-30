@@ -112,7 +112,7 @@ namespace DiGi.GIS.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Builds the system prompt: the GIS rules from <see cref="Constants.Default.HarnessGISPromptFileName"/> followed by the index of the callable endpoints.
+        /// Builds the system prompt: the GIS rules from <see cref="Constants.Default.HarnessGISPromptFileName"/>, the public API address <see cref="Constants.Default.GISWebAPIUri"/> that links are built on, and the index of the callable endpoints.
         /// </summary>
         /// <param name="cancellationToken">The token that cancels the build.</param>
         /// <returns>The system prompt.</returns>
@@ -166,6 +166,11 @@ namespace DiGi.GIS.WebAPI.UI.Classes
                 string? index = Harness.Create.OpenApiIndex(swagger, Constants.Default.HarnessPathPrefix);
 
                 StringBuilder stringBuilder = new(prompt);
+
+                // The tools take relative paths and the index lists paths only: without this the model has no host to build a link on.
+                stringBuilder.Append("\n\n## Public API address\n\n");
+                stringBuilder.Append(Constants.Default.GISWebAPIUri);
+
                 stringBuilder.Append("\n\n## API index\n\n");
                 stringBuilder.Append(index ?? "The API index could not be loaded. Tell the user the GIS Web API is not reachable right now and do not guess figures.");
 

@@ -5702,6 +5702,16 @@ body.ortodata-epoch-open {
         font-size: 0.92rem;
     }
 
+    .harness-chat-answer a {
+        color: var(--primary-color);
+        text-decoration: underline;
+    }
+
+        .harness-chat-answer a:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: 1px;
+        }
+
     .harness-chat-answer code {
         font-family: var(--font-mono);
         font-size: 0.82rem;

@@ -12,7 +12,9 @@
  *   GET  sessions/{id}/export?mode=Messages|Full -> a DiGi ConversationExport, as a file download (Content-Disposition)
  *   POST sessions/{id}/messages { Text, ThinkingVisibility } -> text/event-stream, one JSON event per data line
  *
- * Model text is never parsed as HTML: everything is built with createElement and textContent.
+ * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
+ * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
+ * http(s) addresses do, and the tooltip shows the full address.
  */
 (function (global) {
     'use strict';
@@ -78,10 +80,34 @@
         }
     }
 
-    // --- Minimal, safe markdown: paragraphs, headings, lists, code, bold, italic, inline code, tables. ---
+    // --- Minimal, safe markdown: paragraphs, headings, lists, code, bold, italic, inline code, links, tables. ---
 
-    function appendInline(parent, text) {
-        const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g;
+    // A link that opens in a new tab, or null for anything but an absolute http(s) address. The tooltip shows
+    // where it really goes: the label is model text and can say something else.
+    function createLink(address) {
+        let url;
+        try {
+            url = new URL(address);
+        } catch (error) {
+            return null;
+        }
+
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return null;
+        }
+
+        const result = element('a', 'harness-chat-link');
+        result.href = url.href;
+        result.target = '_blank';
+        result.rel = 'noopener noreferrer';
+        result.title = url.href;
+        return result;
+    }
+
+    function appendInline(parent, text, insideLink) {
+        // At one position the first alternative wins: `code`, [label](address), **bold**, *italic*, bare address.
+        // An address may hold parentheses in pairs (one level), so the ")" closing a sentence stays outside it.
+        const pattern = /(`[^`]+`)|\[((?:[^[\]]|\[[^[\]]*\])+)\]\(\s*(https?:\/\/(?:[^\s()]|\([^\s()]*\))+)\s*\)|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*|(https?:\/\/(?:[^\s()<>[\]"`*|”“’»]|\([^\s()<>"`*|]*\))+)/gi;
         let index = 0;
         let match;
         while ((match = pattern.exec(text)) !== null) {
@@ -89,13 +115,32 @@
                 parent.appendChild(document.createTextNode(text.substring(index, match.index)));
             }
 
-            const token = match[0];
-            if (token.startsWith('`')) {
+            const [, code, label, labelAddress, bold, italic, bareAddress] = match;
+            let token = match[0];
+            if (code) {
                 parent.appendChild(element('code', null, token.substring(1, token.length - 1)));
-            } else if (token.startsWith('**')) {
-                parent.appendChild(element('strong', null, token.substring(2, token.length - 2)));
+            } else if (bold || italic) {
+                const emphasis = element(bold ? 'strong' : 'em');
+                appendInline(emphasis, bold || italic, insideLink);
+                parent.appendChild(emphasis);
             } else {
-                parent.appendChild(element('em', null, token.substring(1, token.length - 1)));
+                // Punctuation after a bare address belongs to the sentence; it is appended with the text that follows.
+                if (bareAddress) {
+                    token = bareAddress.replace(/[.,;:!?']+$/, '');
+                }
+
+                const link = insideLink ? null : createLink(bareAddress ? token : labelAddress);
+                if (!link) {
+                    parent.appendChild(document.createTextNode(token));
+                } else {
+                    if (bareAddress) {
+                        link.textContent = token;
+                    } else {
+                        appendInline(link, label, true);
+                    }
+
+                    parent.appendChild(link);
+                }
             }
 
             index = match.index + token.length;
