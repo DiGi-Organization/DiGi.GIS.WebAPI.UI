@@ -19,6 +19,7 @@
     "/gis/buildingdata/tablebyfiltergroup",
     "/gis/buildingdata/countbyfiltergroup",
     "/gis/buildingdata/countbyadministrativeareal2did",
+    "/gis/buildingdata/bystreet",
     "/gis/buildingdata/uniquevaluesbycolumnuniqueidparameter",
     "/gis/ortodatas/containsbyreferences",
     "/gis/ortodatas/estimatedcoveragefactors",
