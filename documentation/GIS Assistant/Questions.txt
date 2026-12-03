@@ -1,3 +1,9 @@
 Ile jest budynków mieszkalnych powyżej pięciu kondygnacji w Warszawie na Bemowie?
 Ile jest budynków kościelnych w Krakowie powyżej 200m2
 Jaki jest największy budynek publiczny w Poznaniu?
+Co za budynek znajduje się na ulicy Wojciecha Korfantego 18 w Warszawie?
+
+Co znajduje się na ul. Rondo Daszyńskiego 1 w Warszawie
+Wygeneruj linki do ortofotomap budynków
+
+Using guidelines "\GitHub\DiGi\DiGi.Maintenance\documentation\AI Guidelines\README.md" and code of DiGi repositories create json for simple BuildingModel size 100m3
