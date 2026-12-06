@@ -1,3 +1,7 @@
+// Owner: DiGi.GLTF.WebAPI (DiGi.GLTF.WebAPI/wwwroot/js/gltf-viewer-core.js). Edit this file ONLY here: every
+// host receives a build-time copy (CopyGLTFViewerAssets target, DiGi.GLTF.WebAPI README.md; DiGi.GIS.WebAPI.UI
+// still uses its older CopyGLTFViewerCore target), so an edit made in a copy is overwritten by the next build.
+//
 // DiGi.GLTF.WebAPI — generic, reusable 3D glTF viewer engine.
 // Renders a GLTFScene payload (scene JSON + binary glTF) without any domain knowledge:
 // - Rendering pipeline: WebGL canvas, ground plane + grid at world elevation Z = 0, shadows,
@@ -7,6 +11,18 @@
 //   scene extras. Individual objects are picked by decoding the id attribute at the raycast hit
 //   and are highlighted by tinting their contiguous vertex color range - the whole scene renders
 //   with one or two draw calls regardless of the object count.
+// - Lines and points: the batched payload may add LINES and POINTS batches after the triangle
+//   batches (node extras { batchIndex, kind, thickness | size }). WebGL ignores linewidth, so line
+//   batches are drawn as screen-space quads (LineSegments2) of the batch thickness in CSS pixels;
+//   point batches are round sprites of the batch size in CSS pixels, constant under zoom. Missing
+//   or non-positive sizes use the defaults (lines 1 px, points 6 px). Both are unlit, show the
+//   producer's colour bytes exactly, cast and receive no shade and are never in the BVH. One
+//   selectable object may own several parts (objectMap entry ranges: a mesh, line sets and point
+//   sets); hover, click, marquee, highlight, appearance and view-range culling treat all its
+//   parts as the object. Lines pick within their thickness, points within their size (plus a
+//   small tolerance); the nearest hit wins across meshes, lines and points. Lines and points are
+//   drawn pulled towards the camera by their pixel width, so a line or point lying on a surface
+//   (an edge set on its own faces, a point on the ground) is drawn whole instead of half hidden.
 // - Legacy payload support: scenes with one glTF node per object keep working unchanged.
 // - Revit-style navigation: middle mouse pans, Shift + middle mouse orbits, scroll wheel zooms.
 // - Selection: left click selects a single object; left drag performs a directional marquee
@@ -68,7 +84,12 @@
 //   setGizmoVisible(visible), setGroundVisible(visible), setShadowsVisible(visible), setFog(value),
 //   setViewRange(meters), setScopeBoxEnabled(enabled), setScopeBoxVisible(visible), getScopeBoxState(),
 //   setObjectAppearance(reference, { color, properties }), resetObjectAppearance(),
-//   setUnlitColors(enabled), getUnlitColors().
+//   setUnlitColors(enabled), getUnlitColors(), dispose().
+// - dispose() releases the viewer so the host can create a new one in the same container (e.g. on
+//   every Load): it stops the render loop, removes the window/document listeners, the canvases,
+//   the overlays and the Settings controls it created (a host '#gltf-settings' element is emptied,
+//   not removed), and frees the GPU resources. The status terminal is left attached: the host owns
+//   it (GltfStatusTerminal.attach). Listeners the host added to the container stay as well.
 // - Unlit colours: setUnlitColors(true) makes every model material present its base colour with
 //   no sun, ambient, shade or fog term (shade off, "Show shade" row locked) - an analysis result
 //   then reads exactly its legend colour from every side; edge overlays, ground and context groups
@@ -82,8 +103,28 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 const LIGHT_TYPE = { UNDEFINED: 0, AMBIENT: 1, DIRECTIONAL: 2, POINT: 3 };
+
+// Line thickness and point size in CSS pixels when the payload gives none (or a value <= 0), and
+// the extra pick width in CSS pixels added to both, so a 1 px line can still be hovered and clicked.
+const LINE_THICKNESS_DEFAULT = 1;
+const POINT_SIZE_DEFAULT = 6;
+const PICK_TOLERANCE_PX = 4;
+
+// sRGB byte -> linear float. Line and point batches are unlit and present the producer's colour
+// bytes exactly: the renderer encodes the linear value back to the same sRGB byte on output.
+const SRGB_BYTE_TO_LINEAR = (() => {
+    const table = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+        const value = i / 255;
+        table[i] = value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+    return table;
+})();
 
 const HOVER_TINT = { color: [96, 150, 255], strength: 0.35 };
 const SELECTED_TINT = { color: [30, 107, 214], strength: 0.6 };
@@ -254,6 +295,119 @@ function lightColorOf(light) {
 
 function objectIdAttributeOf(geometry) {
     return geometry.getAttribute('_objectid') ?? geometry.getAttribute('_OBJECTID') ?? null;
+}
+
+// RGBA bytes (4 per vertex) of a COLOR_0 attribute: the normalized unsigned byte array of the
+// DiGi.GLTF payload as it is, any other layout converted; white when the attribute is missing.
+function colorBytesOf(colorAttribute, vertexCount) {
+    if (colorAttribute && colorAttribute.itemSize === 4 && colorAttribute.array instanceof Uint8Array && !colorAttribute.isInterleavedBufferAttribute) {
+        return new Uint8Array(colorAttribute.array);
+    }
+    const bytes = new Uint8Array(vertexCount * 4).fill(255);
+    if (!colorAttribute) {
+        return bytes;
+    }
+    for (let v = 0; v < vertexCount; v++) {
+        bytes[v * 4] = Math.round(colorAttribute.getX(v) * 255);
+        bytes[v * 4 + 1] = Math.round(colorAttribute.getY(v) * 255);
+        bytes[v * 4 + 2] = Math.round(colorAttribute.getZ(v) * 255);
+        if (colorAttribute.itemSize === 4) {
+            bytes[v * 4 + 3] = Math.round(colorAttribute.getW(v) * 255);
+        }
+    }
+    return bytes;
+}
+
+// Tinted colour byte of a highlight, computed like the merged-mesh tint (truncated to a byte).
+function tintByte(original, target, strength) {
+    return (original + (target - original) * strength) | 0;
+}
+
+// Round point sprites: fragments outside the inscribed disc of the point square are discarded, so a
+// point of size s px is a disc of diameter s px whatever its alpha.
+function installRoundPoints(material) {
+    addShaderPatch(material, 'roundPoints', (shader) => {
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (length(gl_PointCoord - vec2(0.5)) > 0.5) discard;');
+        // A sprite has one depth, its centre's: on a surface seen at an angle the near half of the disc
+        // falls behind that surface. The centre is pulled towards the camera by the disc diameter
+        // (in world units at its depth), so the whole disc stays in front of the surface it sits on
+        // for views down to about 27 degrees above it. The screen position does not change.
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <project_vertex>', `#include <project_vertex>
+{
+    bool pointPerspective = projectionMatrix[2][3] == -1.0;
+    if (!pointPerspective || mvPosition.z < 0.0) {
+        float pointPull = size * (pointPerspective ? -mvPosition.z : 1.0) / (projectionMatrix[1][1] * scale);
+        if (pointPerspective) {
+            mvPosition.xyz *= max(0.0, 1.0 - pointPull / length(mvPosition.xyz));
+        } else {
+            mvPosition.z += pointPull;
+        }
+        gl_Position = projectionMatrix * mvPosition;
+    }
+}`);
+    });
+}
+
+// Fat lines: the band of a line lying on a surface is half under that surface and z-fights with it
+// (an object's edge set on its own faces). Both segment ends are pulled towards the camera by the
+// line width (in world units at their depth); the screen position does not change.
+function installLineDepthBias(material) {
+    addShaderPatch(material, 'lineDepthBias', (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace('vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );', `vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );
+            {
+                bool linePerspective = projectionMatrix[2][3] == -1.0;
+                float linePull = 2.0 * linewidth / (projectionMatrix[1][1] * resolution.y);
+                if (linePerspective) {
+                    if (start.z < 0.0) start.xyz *= max(0.0, 1.0 - linePull * -start.z / length(start.xyz));
+                    if (end.z < 0.0) end.xyz *= max(0.0, 1.0 - linePull * -end.z / length(end.xyz));
+                } else {
+                    start.z += linePull;
+                    end.z += linePull;
+                }
+            }`);
+    });
+}
+
+// Puts target in place of source (same parent, transform, name and userData) and frees source.
+function replaceObject3D(source, target) {
+    target.name = source.name;
+    target.userData = source.userData;
+    target.position.copy(source.position);
+    target.quaternion.copy(source.quaternion);
+    target.scale.copy(source.scale);
+    source.parent?.add(target);
+    source.removeFromParent();
+    source.geometry?.dispose();
+    for (const material of Array.isArray(source.material) ? source.material : [source.material]) {
+        material?.dispose();
+    }
+}
+
+// Frees the GPU resources of a scene graph: geometries (and their BVH), materials, their textures
+// and light shadow maps.
+function disposeObject3D(root) {
+    root?.traverse((node) => {
+        if (node.geometry) {
+            if (node.geometry.boundsTree) {
+                node.geometry.disposeBoundsTree?.();
+            }
+            node.geometry.dispose();
+        }
+        for (const material of Array.isArray(node.material) ? node.material : node.material ? [node.material] : []) {
+            for (const value of Object.values(material)) {
+                if (value?.isTexture) {
+                    value.dispose();
+                }
+            }
+            material.dispose();
+        }
+        if (node.isLight) {
+            node.dispose?.();
+        }
+    });
 }
 
 // The DiGi.GLTF payload carries no NORMAL attribute (GLTFLoader switches the material to
@@ -874,12 +1028,22 @@ export class GltfViewer {
         this.glbBuffer = glbBuffer;
 
         // Unified selectable object model: one item per selectable object, its index is the
-        // object id for batched payloads. { reference, name, properties, mesh, vertexStart, vertexCount }
+        // object id for batched payloads. { reference, name, properties, mesh, vertexStart, vertexCount, parts }
+        // mesh/vertexStart/vertexCount describe the object's surface part (mesh null when it has
+        // none); parts lists every part of a batched object ({ kind, batch, vertexStart, vertexCount,
+        // segmentStart, segmentCount }), empty for legacy payloads.
         this.objects = [];
         this.batched = false;
-        this.batchMeshes = [];
+        this.batchMeshes = [];                // triangle batches only (BVH, edge overlays, culling)
+        this.batches = [];                    // glTF batch index -> batch descriptor (every kind)
+        this.lineBatches = [];                // LINES batch descriptors (LineSegments2)
+        this.pointBatches = [];               // POINTS batch descriptors (THREE.Points)
+        this.batchByObject = new Map();       // three.js object -> batch descriptor
+        this.pickTargets = [];                // raycast targets of a batched payload
         this.originalColors = new Map();      // mesh -> Uint8Array copy of COLOR_0
         this.meshObjects = new Map();         // legacy: mesh -> object index
+        this.disposed = false;
+        this.deferredTimer = null;
 
         this.hoveredId = null;
         this.selectedIds = new Set();
@@ -961,12 +1125,13 @@ export class GltfViewer {
     // data-status-terminal="false" on the container, or reuses an instance it attached earlier
     // (e.g. to report statuses while the payload is still being fetched).
     initStatusTerminal() {
-        this.container.addEventListener('gltf-terminalresize', (event) => {
+        this.onTerminalResize = (event) => {
             // Keep the other bottom-docked overlays above the terminal.
             const offset = Math.max(0, event.detail?.height ?? 0);
             this.hoverLabel.style.bottom = `${offset + 10}px`;
             this.viewCubeRenderer.domElement.style.bottom = `${offset + VIEW_CUBE_MARGIN}px`;
-        });
+        };
+        this.container.addEventListener('gltf-terminalresize', this.onTerminalResize);
 
         this.statusTerminal = GltfStatusTerminal.attach(this.container);
         this.statusTerminal?.dispatchResize();
@@ -985,7 +1150,8 @@ export class GltfViewer {
         this.renderer.shadowMap.autoUpdate = false;
         this.container.appendChild(this.renderer.domElement);
 
-        new ResizeObserver(() => this.onResize()).observe(this.container);
+        this.resizeObserver = new ResizeObserver(() => this.onResize());
+        this.resizeObserver.observe(this.container);
     }
 
     // The viewer creates its own overlay elements so consuming applications only provide a container.
@@ -1034,17 +1200,20 @@ export class GltfViewer {
             RIGHT: null
         };
 
-        window.addEventListener('keydown', (event) => {
+        // Window listeners are kept as fields so dispose() can remove them.
+        this.onShiftKeyDown = (event) => {
             if (event.key === 'Shift') {
                 this.controls.mouseButtons.MIDDLE = THREE.MOUSE.ROTATE;
             }
-        });
+        };
+        window.addEventListener('keydown', this.onShiftKeyDown);
 
-        window.addEventListener('keyup', (event) => {
+        this.onShiftKeyUp = (event) => {
             if (event.key === 'Shift') {
                 this.controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
             }
-        });
+        };
+        window.addEventListener('keyup', this.onShiftKeyUp);
 
         // Prevent the browser autoscroll behavior on middle mouse drag.
         this.renderer.domElement.addEventListener('mousedown', (event) => {
@@ -1076,17 +1245,19 @@ export class GltfViewer {
 
         // Any pointer press outside the menu closes it: left click, middle-mouse pan start, or a
         // right click elsewhere (which then reopens the menu at the new position).
-        document.addEventListener('pointerdown', (event) => {
+        this.onDocumentPointerDown = (event) => {
             if (this.contextMenu.style.display !== 'none' && !this.contextMenu.contains(event.target)) {
                 this.closeContextMenu();
             }
-        }, true);
+        };
+        document.addEventListener('pointerdown', this.onDocumentPointerDown, true);
 
-        window.addEventListener('keydown', (event) => {
+        this.onEscapeKeyDown = (event) => {
             if (event.key === 'Escape' && this.contextMenu.style.display !== 'none') {
                 this.closeContextMenu();
             }
-        });
+        };
+        window.addEventListener('keydown', this.onEscapeKeyDown);
 
         // Wheel zoom is a camera interaction that bypasses pointerdown.
         this.renderer.domElement.addEventListener('wheel', () => this.closeContextMenu());
@@ -1140,9 +1311,17 @@ export class GltfViewer {
     }
 
     onResize() {
+        if (this.disposed) {
+            return;
+        }
         this.camera.aspect = this.aspect();
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+        // Fat lines convert their pixel width through the viewport resolution (LineSegments2 also
+        // refreshes it before each draw; raycasts between a resize and the next frame need it here).
+        for (const batch of this.lineBatches) {
+            batch.object.material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+        }
     }
 
     async loadGlb() {
@@ -1160,11 +1339,20 @@ export class GltfViewer {
             this.bvh = null;
         }
 
+        if (this.disposed) {
+            return;
+        }
+
         try {
             new GLTFLoader().parse(
                 this.glbBuffer,
                 '',
                 (gltf) => {
+                    // Disposed while the payload was parsing: drop the parsed scene.
+                    if (this.disposed) {
+                        disposeObject3D(gltf.scene);
+                        return;
+                    }
                     this.root = gltf.scene;
                     // DiGi geometry is Z-up; rotate to the three.js Y-up convention.
                     this.root.rotation.x = -Math.PI / 2;
@@ -1209,9 +1397,15 @@ export class GltfViewer {
 
                     // Deferred heavy work: edge overlays and raycast acceleration structures are built
                     // after the first frame is presented so the UI never freezes on load.
-                    setTimeout(() => this.buildDeferredStructures(), 0);
+                    this.deferredTimer = setTimeout(() => {
+                        this.deferredTimer = null;
+                        this.buildDeferredStructures();
+                    }, 0);
                 },
                 (error) => {
+                    if (this.disposed) {
+                        return;
+                    }
                     console.error('Error parsing glTF payload:', error);
                     this.container.dispatchEvent(new CustomEvent('gltf-error', {
                         detail: {
@@ -1233,17 +1427,35 @@ export class GltfViewer {
     prepareMeshes(gltf) {
         const objectMap = gltf.scene?.userData?.objectMap ?? null;
         const meshes = [];
+        const batchedObjects = [];
         this.root.traverse((object) => {
             if (object.isMesh) {
                 meshes.push(object);
             }
+            if ((object.isMesh || object.isLineSegments || object.isPoints) && objectIdAttributeOf(object.geometry) !== null) {
+                batchedObjects.push(object);
+            }
         });
 
-        const batchedMeshes = meshes.filter((mesh) => objectIdAttributeOf(mesh.geometry) !== null);
-        this.batched = objectMap !== null && batchedMeshes.length > 0;
+        this.batched = objectMap !== null && batchedObjects.length > 0;
 
         if (this.batched) {
-            this.batchMeshes = batchedMeshes;
+            // glTF batch index -> three.js object: the node extras carry the index (DiGi.GLTF#2);
+            // older payloads have triangle batches only, in node order.
+            batchedObjects.forEach((object, order) => {
+                const batchIndex = Number.isInteger(object.userData?.batchIndex) ? object.userData.batchIndex : order;
+                if (object.isMesh) {
+                    this.batches[batchIndex] = { batchIndex, kind: 'mesh', object, positionAttribute: object.geometry.getAttribute('position') };
+                } else if (object.isLineSegments) {
+                    this.batches[batchIndex] = this.createLineBatch(object, batchIndex);
+                } else {
+                    this.batches[batchIndex] = this.createPointBatch(object, batchIndex);
+                }
+            });
+            // The replaced line and point objects need their world matrices before any measuring.
+            this.root.updateMatrixWorld(true);
+
+            this.batchMeshes = batchedObjects.filter((object) => object.isMesh);
             for (const mesh of this.batchMeshes) {
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
@@ -1259,15 +1471,25 @@ export class GltfViewer {
                 }
             }
 
+            for (const batch of this.batches) {
+                if (batch) {
+                    this.batchByObject.set(batch.object, batch);
+                }
+            }
+            this.pickTargets = [...this.batchMeshes, ...this.lineBatches.map((batch) => batch.object), ...this.pointBatches.map((batch) => batch.object)];
+
             for (const entry of objectMap) {
                 const isTerrain = entry.name === 'Terrain';
+                const parts = this.createParts(entry);
+                const meshPart = parts.find((part) => part.kind === 'mesh') ?? null;
                 this.objects.push({
                     reference: entry.reference ?? '',
                     name: entry.name ?? '',
                     properties: entry.properties ?? null,
-                    mesh: this.batchMeshes[entry.batchIndex] ?? null,
-                    vertexStart: entry.vertexStart ?? 0,
-                    vertexCount: entry.vertexCount ?? 0,
+                    mesh: meshPart?.batch.object ?? null,
+                    vertexStart: meshPart?.vertexStart ?? 0,
+                    vertexCount: meshPart?.vertexCount ?? 0,
+                    parts: parts,
                     isTerrain: isTerrain,
                     // Culling metadata, filled by buildCullingData in the deferred pass.
                     center: null,
@@ -1302,6 +1524,7 @@ export class GltfViewer {
                 mesh: mesh,
                 vertexStart: 0,
                 vertexCount: mesh.geometry.getAttribute('position')?.count ?? 0,
+                parts: [],
                 isTerrain: isTerrain,
                 center: null,
                 indexStart: 0,
@@ -1309,6 +1532,296 @@ export class GltfViewer {
             });
         }
         this.hasTerrain = this.objects.some((o) => o.isTerrain);
+    }
+
+    // The parts of one objectMap entry: its ranges (DiGi.GLTF#2), or the single legacy range of
+    // older payloads. A line part also gets its segment range (each segment is two vertices of the
+    // batch; the segments of one part are contiguous). Parts of unknown batches are dropped.
+    createParts(entry) {
+        const ranges = Array.isArray(entry.ranges) && entry.ranges.length > 0
+            ? entry.ranges
+            : [{ batchIndex: entry.batchIndex, vertexStart: entry.vertexStart, vertexCount: entry.vertexCount }];
+
+        const parts = [];
+        for (const range of ranges) {
+            const batch = this.batches[range.batchIndex];
+            const vertexStart = range.vertexStart ?? 0;
+            const vertexCount = range.vertexCount ?? 0;
+            if (!batch || vertexCount <= 0) {
+                continue;
+            }
+
+            const part = { kind: batch.kind, batch, vertexStart, vertexCount, segmentStart: 0, segmentCount: 0 };
+            if (batch.kind === 'lines') {
+                let first = -1;
+                let last = -1;
+                const end = Math.min(vertexStart + vertexCount, batch.segmentOfVertex.length);
+                for (let v = vertexStart; v < end; v++) {
+                    const segment = batch.segmentOfVertex[v];
+                    if (segment >= 0) {
+                        first = first < 0 ? segment : Math.min(first, segment);
+                        last = Math.max(last, segment);
+                    }
+                }
+                if (first < 0) {
+                    continue;
+                }
+                part.segmentStart = first;
+                part.segmentCount = last - first + 1;
+            }
+            parts.push(part);
+        }
+        return parts;
+    }
+
+    // Replaces a loaded LINES batch with fat lines: WebGL ignores linewidth, so LineSegments2 draws
+    // every segment as a screen-space quad whose width is the batch thickness in CSS pixels. The
+    // per-segment instance colours are linear values of the producer's sRGB bytes (exact on screen);
+    // the original bytes, positions and the segment <-> vertex maps stay in the descriptor for
+    // picking, highlighting, measuring and hiding. A blended batch uses its mean vertex alpha as
+    // the opacity (fat-line colours carry no alpha).
+    createLineBatch(source, batchIndex) {
+        const geometry = source.geometry;
+        const position = geometry.getAttribute('position');
+        const index = geometry.index;
+        const vertexCount = position.count;
+        const segmentCount = Math.floor((index ? index.count : vertexCount) / 2);
+        const originalColors = colorBytesOf(geometry.getAttribute('color'), vertexCount);
+
+        const segmentVertices = new Uint32Array(segmentCount * 2);
+        const segmentOfVertex = new Int32Array(vertexCount).fill(-1);
+        const positions = new Float32Array(segmentCount * 6);
+        const colors = new Float32Array(segmentCount * 6);
+        let alphaSum = 0;
+        for (let i = 0; i < segmentCount * 2; i++) {
+            const v = index ? index.getX(i) : i;
+            segmentVertices[i] = v;
+            if (i % 2 === 0) {
+                segmentOfVertex[v] = i / 2;
+            }
+            positions[i * 3] = position.getX(v);
+            positions[i * 3 + 1] = position.getY(v);
+            positions[i * 3 + 2] = position.getZ(v);
+            colors[i * 3] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4]];
+            colors[i * 3 + 1] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4 + 1]];
+            colors[i * 3 + 2] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4 + 2]];
+            alphaSum += originalColors[v * 4 + 3];
+        }
+
+        const thickness = Number(source.userData?.thickness ?? geometry.userData?.thickness);
+        const blended = !!source.material?.transparent;
+        const lineGeometry = new LineSegmentsGeometry();
+        lineGeometry.setPositions(positions);
+        lineGeometry.setColors(colors);
+        const material = new LineMaterial({
+            linewidth: thickness > 0 ? thickness : LINE_THICKNESS_DEFAULT,
+            vertexColors: true,
+            worldUnits: false,
+            transparent: blended,
+            opacity: blended && segmentCount > 0 ? alphaSum / (segmentCount * 2 * 255) : 1,
+            depthWrite: !blended,
+            fog: true
+        });
+        material.resolution.set(this.container.clientWidth, this.container.clientHeight);
+        installLineDepthBias(material);
+
+        const line = new LineSegments2(lineGeometry, material);
+        line.castShadow = false;
+        line.receiveShadow = false;
+        line.frustumCulled = true;
+        replaceObject3D(source, line);
+
+        const batch = {
+            batchIndex,
+            kind: 'lines',
+            object: line,
+            positionAttribute: position,
+            idAttribute: objectIdAttributeOf(geometry),
+            originalColors,
+            segmentVertices,
+            segmentOfVertex,
+            renderPositions: positions,
+            originalPositions: positions.slice(),
+            positionBuffer: lineGeometry.getAttribute('instanceStart').data,
+            colors,
+            colorBuffer: lineGeometry.getAttribute('instanceColorStart').data,
+            screenPad: material.linewidth / 2
+        };
+        this.lineBatches.push(batch);
+        return batch;
+    }
+
+    // Replaces the material and colours of a loaded POINTS batch: round sprites of the batch size in
+    // CSS pixels (sizeAttenuation off, so the size is constant under zoom), linear vertex colours of
+    // the producer's sRGB bytes with their alpha, and a screen-space raycast within the size.
+    // Rendering uses its own position copy, so hiding a point (NaN) never touches the measured one.
+    createPointBatch(source, batchIndex) {
+        const geometry = source.geometry;
+        const position = geometry.getAttribute('position');
+        const vertexCount = position.count;
+        const originalColors = colorBytesOf(geometry.getAttribute('color'), vertexCount);
+
+        const positions = new Float32Array(vertexCount * 3);
+        const colors = new Float32Array(vertexCount * 4);
+        for (let v = 0; v < vertexCount; v++) {
+            positions[v * 3] = position.getX(v);
+            positions[v * 3 + 1] = position.getY(v);
+            positions[v * 3 + 2] = position.getZ(v);
+            colors[v * 4] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4]];
+            colors[v * 4 + 1] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4 + 1]];
+            colors[v * 4 + 2] = SRGB_BYTE_TO_LINEAR[originalColors[v * 4 + 2]];
+            colors[v * 4 + 3] = originalColors[v * 4 + 3] / 255;
+        }
+
+        const pointGeometry = new THREE.BufferGeometry();
+        pointGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        pointGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+        pointGeometry.computeBoundingBox();
+        pointGeometry.computeBoundingSphere();
+
+        const size = Number(source.userData?.size ?? geometry.userData?.size);
+        const blended = !!source.material?.transparent;
+        const material = new THREE.PointsMaterial({
+            size: size > 0 ? size : POINT_SIZE_DEFAULT,
+            sizeAttenuation: false,
+            vertexColors: true,
+            transparent: blended,
+            depthWrite: !blended
+        });
+        installRoundPoints(material);
+
+        const points = new THREE.Points(pointGeometry, material);
+        points.castShadow = false;
+        points.receiveShadow = false;
+        points.frustumCulled = true;
+        points.raycast = (raycaster, intersects) => this.raycastPoints(points, raycaster, intersects);
+        replaceObject3D(source, points);
+
+        const batch = {
+            batchIndex,
+            kind: 'points',
+            object: points,
+            positionAttribute: position,
+            idAttribute: objectIdAttributeOf(geometry),
+            originalColors,
+            renderPositions: positions,
+            originalPositions: positions.slice(),
+            positionBuffer: pointGeometry.getAttribute('position'),
+            colors,
+            colorBuffer: pointGeometry.getAttribute('color'),
+            screenPad: material.size / 2
+        };
+        this.pointBatches.push(batch);
+        return batch;
+    }
+
+    // Screen-space raycast of a point batch: a point is hit when the pointer lies within its drawn
+    // disc (size / 2) plus the pick tolerance. Hidden points (NaN) never hit. The intersection
+    // carries the point itself and its distance from the ray origin, so it sorts against the mesh
+    // and line hits of the same raycast.
+    raycastPoints(points, raycaster, intersects) {
+        const camera = raycaster.camera;
+        if (!camera) {
+            return;
+        }
+
+        const width = this.container.clientWidth;
+        const height = this.container.clientHeight;
+        const radius = (points.material.size + PICK_TOLERANCE_PX) / 2;
+
+        const pointer = raycaster.ray.at(1, new THREE.Vector3()).project(camera);
+        const pointerX = (pointer.x + 1) / 2 * width;
+        const pointerY = (-pointer.y + 1) / 2 * height;
+
+        const position = points.geometry.getAttribute('position');
+        const world = new THREE.Vector3();
+        const projected = new THREE.Vector3();
+        for (let i = 0; i < position.count; i++) {
+            world.fromBufferAttribute(position, i).applyMatrix4(points.matrixWorld);
+            projected.copy(world).project(camera);
+            if (!(projected.z >= -1 && projected.z <= 1)) {
+                continue;
+            }
+            const dx = (projected.x + 1) / 2 * width - pointerX;
+            const dy = (-projected.y + 1) / 2 * height - pointerY;
+            if (dx * dx + dy * dy <= radius * radius) {
+                intersects.push({
+                    distance: raycaster.ray.origin.distanceTo(world),
+                    point: world.clone(),
+                    index: i,
+                    face: null,
+                    object: points
+                });
+            }
+        }
+    }
+
+    // Object id at a raycast hit of a batched payload, or null: triangle hits read _OBJECTID at the
+    // hit face, line hits at the first vertex of the hit segment, point hits at the hit point.
+    objectIdAt(intersection) {
+        const batch = this.batchByObject.get(intersection.object);
+        if (!batch) {
+            return null;
+        }
+        let vertex = null;
+        let idAttribute = batch.idAttribute;
+        if (batch.kind === 'lines') {
+            const segment = intersection.faceIndex;
+            vertex = Number.isInteger(segment) && segment * 2 < batch.segmentVertices.length ? batch.segmentVertices[segment * 2] : null;
+        } else if (batch.kind === 'points') {
+            vertex = Number.isInteger(intersection.index) ? intersection.index : null;
+        } else {
+            idAttribute = objectIdAttributeOf(intersection.object.geometry);
+            vertex = intersection.face ? intersection.face.a : null;
+        }
+        return idAttribute && vertex !== null ? Math.round(idAttribute.getX(vertex)) : null;
+    }
+
+    // Shows or hides the line and point parts of the objects by their hiddenIds membership: a
+    // hidden part's rendered positions become NaN (no fragment, no raycast hit), a visible part's
+    // are restored from the stored originals. Triangle batches are culled through their index.
+    applyPartVisibility() {
+        const batches = [...this.lineBatches, ...this.pointBatches];
+        if (batches.length === 0) {
+            return;
+        }
+        for (const batch of batches) {
+            batch.renderPositions.set(batch.originalPositions);
+        }
+        for (const id of this.hiddenIds) {
+            for (const part of this.objects[id]?.parts ?? []) {
+                if (part.kind === 'lines') {
+                    part.batch.renderPositions.fill(NaN, part.segmentStart * 6, (part.segmentStart + part.segmentCount) * 6);
+                } else if (part.kind === 'points') {
+                    part.batch.renderPositions.fill(NaN, part.vertexStart * 3, (part.vertexStart + part.vertexCount) * 3);
+                }
+            }
+        }
+        for (const batch of batches) {
+            batch.positionBuffer.needsUpdate = true;
+        }
+    }
+
+    // The vertex ranges that make up an object, each with the three.js object whose matrixWorld
+    // places it and the screen padding of its kind (half the line thickness or point size). Batched
+    // objects list their parts; a legacy object its whole mesh.
+    objectRanges(object) {
+        if (!object) {
+            return [];
+        }
+        if (this.batched && object.parts?.length > 0) {
+            return object.parts.map((part) => ({
+                target: part.batch.object,
+                position: part.batch.positionAttribute,
+                start: part.vertexStart,
+                count: part.vertexCount,
+                pad: part.batch.screenPad ?? 0
+            }));
+        }
+        if (object.mesh) {
+            return [{ target: object.mesh, position: object.mesh.geometry?.getAttribute('position'), start: object.vertexStart, count: object.vertexCount, pad: 0 }];
+        }
+        return [];
     }
 
     // Deferred heavy work after the first presented frame: culling metadata, the initial view
@@ -1360,7 +1873,8 @@ export class GltfViewer {
 
         for (const object of this.objects) {
             const mesh = object.mesh;
-            if (!mesh) {
+            // Objects made of lines and points only have no mesh but are culled by their center too.
+            if (!mesh && !(object.parts?.length > 0)) {
                 continue;
             }
 
@@ -1371,7 +1885,7 @@ export class GltfViewer {
             object.center = box.getCenter(new THREE.Vector3());
 
             // Terrain is trimmed per triangle rather than hidden as a whole (see applyCulling).
-            if (object.isTerrain) {
+            if (object.isTerrain && mesh) {
                 let indexArray = null;
                 let indexStart = 0;
                 let indexCount = 0;
@@ -1487,6 +2001,7 @@ export class GltfViewer {
             for (const mesh of this.batchMeshes) {
                 this.rebuildBatchIndex(mesh);
             }
+            this.applyPartVisibility();
         } else {
             for (let id = 0; id < this.objects.length; id++) {
                 const object = this.objects[id];
@@ -2057,25 +2572,26 @@ export class GltfViewer {
     // Expands box by the world-space bounds of one object and returns it. Batched objects share one
     // merged mesh, so their geometry is the contiguous vertex sub-range
     // [vertexStart, vertexStart + vertexCount) — Box3.setFromObject would measure the whole batch.
+    // A multi-part object (mesh, line sets, point sets) is measured over all its parts.
     expandByObjectBounds(box, object) {
-        const mesh = object?.mesh;
-        if (!mesh) {
+        if (!object) {
             return box;
         }
 
         if (this.batched) {
-            const position = mesh.geometry?.getAttribute('position');
-            if (!position || object.vertexCount === 0) {
-                return box;
-            }
-            mesh.updateWorldMatrix(true, false);
             const vertex = new THREE.Vector3();
-            const end = Math.min(position.count, object.vertexStart + object.vertexCount);
-            for (let i = object.vertexStart; i < end; i++) {
-                box.expandByPoint(vertex.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
+            for (const range of this.objectRanges(object)) {
+                if (!range.position || range.count === 0) {
+                    continue;
+                }
+                range.target.updateWorldMatrix(true, false);
+                const end = Math.min(range.position.count, range.start + range.count);
+                for (let i = range.start; i < end; i++) {
+                    box.expandByPoint(vertex.fromBufferAttribute(range.position, i).applyMatrix4(range.target.matrixWorld));
+                }
             }
-        } else {
-            box.expandByObject(mesh);
+        } else if (object.mesh) {
+            box.expandByObject(object.mesh);
         }
 
         return box;
@@ -2110,31 +2626,39 @@ export class GltfViewer {
     setObjectAppearance(reference, { color = null, properties = undefined } = {}) {
         const id = this.objects.findIndex((o) => o.reference === reference);
         const object = id < 0 ? null : this.objects[id];
-        if (!object?.mesh || object.isTerrain) {
+        // Batched objects are recoloured over all their parts (mesh, lines, points).
+        const parts = this.batched ? object?.parts ?? [] : [];
+        if (!object || object.isTerrain || (!object.mesh && parts.length === 0)) {
             return false;
         }
 
         const bytes = color === null ? null : hexBytes(color);
-        const original = this.batched ? this.originalColors.get(object.mesh) : null;
-        const start = object.vertexStart * 4;
-        const end = start + object.vertexCount * 4;
 
         if (!this.appearanceSnapshots.has(id)) {
             this.appearanceSnapshots.set(id, {
-                colors: original ? original.slice(start, end) : null,
+                colors: parts.map((part) => {
+                    const original = this.partOriginalColors(part);
+                    return original ? original.slice(part.vertexStart * 4, (part.vertexStart + part.vertexCount) * 4) : null;
+                }),
                 color: !this.batched && object.mesh.material?.color ? object.mesh.material.color.clone() : null,
                 properties: object.properties
             });
         }
 
         if (bytes) {
-            if (original) {
-                for (let i = start; i < end; i += 4) {
+            for (const part of parts) {
+                const original = this.partOriginalColors(part);
+                if (!original) {
+                    continue;
+                }
+                const end = (part.vertexStart + part.vertexCount) * 4;
+                for (let i = part.vertexStart * 4; i < end; i += 4) {
                     original[i] = bytes[0];
                     original[i + 1] = bytes[1];
                     original[i + 2] = bytes[2];
                 }
-            } else if (!this.batched && object.mesh.material?.color) {
+            }
+            if (!this.batched && object.mesh.material?.color) {
                 object.mesh.material.color.set(color);
             }
             this.applyHighlight(id, id === this.hoveredId && !this.selectedIds.has(id) ? HOVER_TINT : null);
@@ -2146,13 +2670,22 @@ export class GltfViewer {
         return true;
     }
 
+    // The original colour bytes (RGBA per vertex) a part's highlight tints revert to.
+    partOriginalColors(part) {
+        return part.kind === 'mesh' ? this.originalColors.get(part.batch.object) ?? null : part.batch.originalColors;
+    }
+
     // Restores the colour and payload of every object changed through setObjectAppearance.
     resetObjectAppearance() {
         for (const [id, snapshot] of this.appearanceSnapshots) {
             const object = this.objects[id];
-            const original = this.batched ? this.originalColors.get(object.mesh) : null;
-            if (original && snapshot.colors) {
-                original.set(snapshot.colors, object.vertexStart * 4);
+            if (this.batched) {
+                (object.parts ?? []).forEach((part, index) => {
+                    const original = this.partOriginalColors(part);
+                    if (original && snapshot.colors?.[index]) {
+                        original.set(snapshot.colors[index], part.vertexStart * 4);
+                    }
+                });
             } else if (snapshot.color && object.mesh.material?.color) {
                 object.mesh.material.color.copy(snapshot.color);
             }
@@ -2175,7 +2708,8 @@ export class GltfViewer {
 
         if (!this.unlitColorsInstalled) {
             this.root.traverse((node) => {
-                if (!node.isMesh) {
+                // Fat lines (a Mesh subclass) and points are unlit already.
+                if (!node.isMesh || node.isLineSegments2) {
                     return;
                 }
                 for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
@@ -2207,6 +2741,8 @@ export class GltfViewer {
 
     initPicking() {
         this.raycaster = new THREE.Raycaster();
+        // LineSegments2 hits within half its linewidth plus half this threshold (CSS pixels).
+        this.raycaster.params.Line2 = { threshold: PICK_TOLERANCE_PX };
         this.pointer = new THREE.Vector2();
 
         const dom = this.renderer.domElement;
@@ -2404,8 +2940,10 @@ export class GltfViewer {
         return selected;
     }
 
-    // Projects every object's vertex range to screen space and returns its 2D bounding box, or
-    // null for objects without projectable geometry (missing positions, fully behind the camera).
+    // Projects every object's vertex ranges (all parts of a multi-part object) to screen space and
+    // returns its 2D bounding box, or null for objects without projectable geometry (missing
+    // positions, fully behind the camera). Line and point vertices widen the box by half their
+    // drawn thickness or size, so the box is what the user sees.
     computeScreenBounds() {
         const width = this.container.clientWidth;
         const height = this.container.clientHeight;
@@ -2419,14 +2957,6 @@ export class GltfViewer {
                 continue;
             }
             const object = this.objects[id];
-            const mesh = object.mesh;
-            const positionAttribute = mesh?.geometry?.getAttribute('position');
-            if (!positionAttribute || object.vertexCount === 0) {
-                continue;
-            }
-
-            mesh.updateWorldMatrix(true, false);
-            const matrixWorld = mesh.matrixWorld;
 
             let pMinX = Infinity;
             let pMinY = Infinity;
@@ -2435,28 +2965,39 @@ export class GltfViewer {
             let anyInFront = false;
             let allInFront = true;
 
-            const endIndex = object.vertexStart + object.vertexCount;
-            for (let i = object.vertexStart; i < endIndex; i++) {
-                vertex.fromBufferAttribute(positionAttribute, i);
-                vertex.applyMatrix4(matrixWorld);
-                vertex.applyMatrix4(viewMatrix);
-
-                // The camera looks along -Z in camera space; vertices behind it cannot be projected.
-                if (vertex.z >= 0) {
-                    allInFront = false;
+            for (const range of this.objectRanges(object)) {
+                const positionAttribute = range.position;
+                if (!positionAttribute || range.count === 0) {
                     continue;
                 }
-                anyInFront = true;
 
-                vertex.applyMatrix4(projectionMatrix);
+                range.target.updateWorldMatrix(true, false);
+                const matrixWorld = range.target.matrixWorld;
+                const pad = range.pad;
 
-                const screenX = (vertex.x + 1) / 2 * width;
-                const screenY = (-vertex.y + 1) / 2 * height;
+                const endIndex = range.start + range.count;
+                for (let i = range.start; i < endIndex; i++) {
+                    vertex.fromBufferAttribute(positionAttribute, i);
+                    vertex.applyMatrix4(matrixWorld);
+                    vertex.applyMatrix4(viewMatrix);
 
-                if (screenX < pMinX) pMinX = screenX;
-                if (screenY < pMinY) pMinY = screenY;
-                if (screenX > pMaxX) pMaxX = screenX;
-                if (screenY > pMaxY) pMaxY = screenY;
+                    // The camera looks along -Z in camera space; vertices behind it cannot be projected.
+                    if (vertex.z >= 0) {
+                        allInFront = false;
+                        continue;
+                    }
+                    anyInFront = true;
+
+                    vertex.applyMatrix4(projectionMatrix);
+
+                    const screenX = (vertex.x + 1) / 2 * width;
+                    const screenY = (-vertex.y + 1) / 2 * height;
+
+                    if (screenX - pad < pMinX) pMinX = screenX - pad;
+                    if (screenY - pad < pMinY) pMinY = screenY - pad;
+                    if (screenX + pad > pMaxX) pMaxX = screenX + pad;
+                    if (screenY + pad > pMaxY) pMaxY = screenY + pad;
+                }
             }
 
             if (!anyInFront) {
@@ -2476,14 +3017,15 @@ export class GltfViewer {
     }
 
     // Picks the object id under the pointer. For batched payloads the id is decoded from the
-    // _OBJECTID vertex attribute at the raycast hit face. With an active scope box the raycast
-    // walks all hits and takes the first one inside the box: a first-hit-only BVH result could
-    // be a clipped-away fragment in front of the visible geometry.
+    // _OBJECTID vertex attribute at the raycast hit (triangle face, line segment or point); the
+    // intersections of meshes, lines and points are sorted by distance, so the nearest wins. With
+    // an active scope box the raycast walks all hits and takes the first one inside the box: a
+    // first-hit-only BVH result could be a clipped-away fragment in front of the visible geometry.
     pick() {
         const scopeBoxActive = this.environmentState.scopeBoxEnabled && this.scopeBoxState !== null;
         this.raycaster.firstHitOnly = !!this.bvh && !scopeBoxActive;
 
-        const pickables = this.batched ? this.batchMeshes : this.objects.map((o) => o.mesh);
+        const pickables = this.batched ? this.pickTargets : this.objects.map((o) => o.mesh);
         this.raycaster.setFromCamera(this.pointer, this.camera);
         const intersections = this.raycaster.intersectObjects(pickables, false);
 
@@ -2499,14 +3041,13 @@ export class GltfViewer {
                 return id === undefined || this.hiddenIds.has(id) || this.objects[id]?.isTerrain ? null : id;
             }
 
-            const idAttribute = objectIdAttributeOf(intersection.object.geometry);
-            if (!idAttribute || !intersection.face) {
+            const id = this.objectIdAt(intersection);
+            if (id === null) {
                 return null;
             }
 
             // Culled triangles are absent from the rebuilt index, but a stale BVH can still report
             // them between an index rebuild and the debounced BVH rebuild.
-            const id = Math.round(idAttribute.getX(intersection.face.a));
             return this.hiddenIds.has(id) || this.objects[id]?.isTerrain ? null : id;
         }
 
@@ -2543,11 +3084,11 @@ export class GltfViewer {
     }
 
     // Applies (or clears, when tint is null) the highlight of a single object.
-    // Batched payloads tint the object's contiguous vertex color range in place; legacy payloads
-    // use the material emissive channel.
+    // Batched payloads tint the object's contiguous vertex color ranges in place - every part of a
+    // multi-part object; legacy payloads use the material emissive channel.
     applyHighlight(id, tint = null) {
         const object = this.objects[id];
-        if (!object?.mesh) {
+        if (!object || (!object.mesh && !(object.parts?.length > 0))) {
             return;
         }
 
@@ -2561,15 +3102,66 @@ export class GltfViewer {
             return;
         }
 
-        const colorAttribute = object.mesh.geometry.getAttribute('color');
-        const original = this.originalColors.get(object.mesh);
+        for (const part of object.parts) {
+            if (part.kind === 'lines') {
+                this.tintLinePart(part, tint);
+            } else if (part.kind === 'points') {
+                this.tintPointPart(part, tint);
+            } else {
+                this.tintMeshPart(part, tint);
+            }
+        }
+    }
+
+    // Line part: re-derives the per-segment instance colours (start and end vertex) of the part's
+    // segment range from the original bytes, tinted or as they are, and uploads that range only.
+    tintLinePart(part, tint) {
+        const batch = part.batch;
+        const original = batch.originalColors;
+        const colors = batch.colors;
+        const end = part.segmentStart + part.segmentCount;
+        for (let s = part.segmentStart; s < end; s++) {
+            for (let k = 0; k < 2; k++) {
+                const o = batch.segmentVertices[s * 2 + k] * 4;
+                const c = (s * 2 + k) * 3;
+                for (let j = 0; j < 3; j++) {
+                    const value = tint === null ? original[o + j] : tintByte(original[o + j], tint.color[j], tint.strength);
+                    colors[c + j] = SRGB_BYTE_TO_LINEAR[value];
+                }
+            }
+        }
+        batch.colorBuffer.addUpdateRange(part.segmentStart * 6, part.segmentCount * 6);
+        batch.colorBuffer.needsUpdate = true;
+    }
+
+    // Point part: re-derives the linear vertex colours of the part's vertex range (alpha untouched).
+    tintPointPart(part, tint) {
+        const batch = part.batch;
+        const original = batch.originalColors;
+        const colors = batch.colors;
+        const end = part.vertexStart + part.vertexCount;
+        for (let v = part.vertexStart; v < end; v++) {
+            for (let j = 0; j < 3; j++) {
+                const value = tint === null ? original[v * 4 + j] : tintByte(original[v * 4 + j], tint.color[j], tint.strength);
+                colors[v * 4 + j] = SRGB_BYTE_TO_LINEAR[value];
+            }
+        }
+        batch.colorBuffer.addUpdateRange(part.vertexStart * 4, part.vertexCount * 4);
+        batch.colorBuffer.needsUpdate = true;
+    }
+
+    // Mesh part: tints the COLOR_0 bytes of the part's vertex range in place.
+    tintMeshPart(part, tint) {
+        const mesh = part.batch.object;
+        const colorAttribute = mesh.geometry.getAttribute('color');
+        const original = this.originalColors.get(mesh);
         if (!colorAttribute || !original) {
             return;
         }
 
         const colors = colorAttribute.array;
-        const start = object.vertexStart * 4;
-        const count = object.vertexCount * 4;
+        const start = part.vertexStart * 4;
+        const count = part.vertexCount * 4;
 
         if (tint === null) {
             // Restore the exact original colors.
@@ -3486,6 +4078,8 @@ export class GltfViewer {
     initSettingsPanel() {
         const hostElement = document.getElementById('gltf-settings');
         const floating = !hostElement;
+        // dispose() empties a host element but removes a floating panel.
+        this.settingsHosted = !floating;
         let content;
 
         if (floating) {
@@ -3746,6 +4340,10 @@ export class GltfViewer {
 
         const gltf = await new Promise((resolve, reject) => new GLTFLoader().parse(buffer, '', resolve, reject));
         const group = gltf.scene;
+        if (this.disposed) {
+            disposeObject3D(group);
+            return false;
+        }
         // Same Z-up to Y-up rotation as the main scene root.
         group.rotation.x = -Math.PI / 2;
 
@@ -3914,6 +4512,70 @@ export class GltfViewer {
             node.material.depthWrite = opacity >= 1;
             node.material.needsUpdate = true;
         });
+    }
+
+    // Releases the viewer so a new one can be created in the same container: stops the render loop
+    // and the pending timers, removes every window/document/container listener, the canvases, the
+    // overlays and the Settings controls this instance created (a host '#gltf-settings' element is
+    // emptied, a floating panel removed), and frees geometries, materials, textures, shadow maps and
+    // both WebGL contexts. The status terminal is kept: the host owns it. Idempotent.
+    dispose() {
+        if (this.disposed) {
+            return;
+        }
+        this.disposed = true;
+
+        this.renderer.setAnimationLoop(null);
+        this.resizeObserver?.disconnect();
+        clearTimeout(this.cullRebuildTimer);
+        clearTimeout(this.deferredTimer);
+        this.cullRebuildTimer = null;
+        this.deferredTimer = null;
+
+        window.removeEventListener('keydown', this.onShiftKeyDown);
+        window.removeEventListener('keyup', this.onShiftKeyUp);
+        window.removeEventListener('keydown', this.onEscapeKeyDown);
+        document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
+        this.container.removeEventListener('gltf-terminalresize', this.onTerminalResize);
+        this.controls.dispose();
+
+        for (const element of [this.renderer.domElement, this.viewCubeRenderer?.domElement, this.hoverLabel, this.marquee, this.contextMenu]) {
+            element?.remove();
+        }
+        if (this.settingsPanel) {
+            if (this.settingsHosted) {
+                this.settingsPanel.replaceChildren();
+            } else {
+                this.settingsPanel.remove();
+            }
+        }
+
+        disposeObject3D(this.scene);
+        disposeObject3D(this.viewCubeScene);
+        this.renderer.dispose();
+        this.renderer.forceContextLoss();
+        this.viewCubeRenderer?.dispose();
+        this.viewCubeRenderer?.forceContextLoss();
+
+        this.objects = [];
+        this.batchMeshes = [];
+        this.batches = [];
+        this.lineBatches = [];
+        this.pointBatches = [];
+        this.pickTargets = [];
+        this.batchByObject.clear();
+        this.originalColors.clear();
+        this.originalIndices.clear();
+        this.meshObjects.clear();
+        this.meshObjectIds.clear();
+        this.appearanceSnapshots.clear();
+        this.contextGroups.clear();
+        this.edgeOverlays = [];
+        this.selectedIds = new Set();
+        this.hiddenIds = new Set();
+        this.hoveredId = null;
+        this.root = null;
+        this.glbBuffer = null;
     }
 
     animate() {
