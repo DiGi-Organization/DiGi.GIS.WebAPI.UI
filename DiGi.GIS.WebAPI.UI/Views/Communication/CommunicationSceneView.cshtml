@@ -170,7 +170,7 @@
                 <div id="communication-results" class="gltf-properties"></div>
                 @* "Details" opens the scattering hit matrix of the delay currently selected above. It
                    stays hidden while the selected delay has no scattering hits. The button is authored
-                   here rather than appended by script because initCardFolding (gltf-viewer.js) moves
+                   here rather than appended by script because initCardFolding (gltf-viewer-panels.js) moves
                    everything following the card title into a generated .gltf-card-content wrapper on load. *@
                 <button type="button" id="communication-results-details-button" class="gis-button" style="display: none;">Details</button>
                 @* Static hint, below the Details button. The card is only ever shown by the delay based
@@ -327,6 +327,7 @@
                 "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
                 "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8/build/index.module.js",
                 "gltf-viewer-core": "@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, "/js/gltf-viewer-core.js")",
+                "gltf-viewer-panels": "@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, "/js/gltf-viewer-panels.js")",
                 "http-refusal": "@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, "/js/http-refusal.js")",
                 "json-tree": "@FileVersionProvider.AddFileVersionToPath(Context.Request.PathBase, "/js/json-tree.js")"
             }

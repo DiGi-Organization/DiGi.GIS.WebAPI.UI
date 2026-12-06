@@ -1,3 +1,8 @@
+// Owner: DiGi.WebAPI (DiGi.WebAPI/wwwroot/js/http-refusal.js). Edit this file ONLY there: DiGi.GIS.WebAPI.UI,
+// DiGi.WebAPI.UI and DiGi.GLTF.WebAPI receive a build-time copy (CopyDiGiWebAssets target, DiGi.WebAPI
+// README.md), so an edit made in a copy is overwritten by the next build. This header ends at the first
+// blank line; the text below it is the DiGi.GIS.WebAPI.UI original, unchanged.
+
 // DiGi.GIS.WebAPI.UI — the text of a refused request, shared by the viewer host (gltf-viewer.js) and the
 // analysis panels (solar-tools.js, solar-job.js). The controllers answer a refusal as a JSON list of
 // messages, a problem document or plain text.

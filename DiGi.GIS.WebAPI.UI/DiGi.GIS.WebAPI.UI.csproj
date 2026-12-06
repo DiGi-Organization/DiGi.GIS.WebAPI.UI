@@ -37,15 +37,28 @@
 		<PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="10.2.1" />
 	</ItemGroup>
 
-	<!-- The generic 3D viewer engine is owned by the DiGi.GLTF.WebAPI repository; it is synchronized
-	     into this project's wwwroot at build time (the static-asset analogue of the HintPath references). -->
-	<!-- The chat widget is owned by DiGi.Harness.WebAPI and copied in the same way (edit it only there). -->
+	<!-- Shared web assets are owned by other repositories and synchronized into this project's wwwroot at build time
+	     (the static-asset analogue of the HintPath references): edit them only at their owner, a copy is overwritten
+	     by the next build. The copies stay tracked in git because the site deploys from ..\bin. -->
+	<!-- The chat widget is owned by DiGi.Harness.WebAPI. -->
 	<Target Name="CopyHarnessChatCore" BeforeTargets="Build">
 		<Copy SourceFiles="$(ProjectDir)..\..\DiGi.Harness.WebAPI\DiGi.Harness.WebAPI\wwwroot\js\harness-chat-core.js" DestinationFolder="$(ProjectDir)wwwroot\js\" SkipUnchangedFiles="true" />
 	</Target>
 
-	<Target Name="CopyGLTFViewerCore" BeforeTargets="Build">
-		<Copy SourceFiles="$(ProjectDir)..\..\DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI\wwwroot\js\gltf-viewer-core.js" DestinationFolder="$(ProjectDir)wwwroot\js\" SkipUnchangedFiles="true" />
+	<!-- Base site shell: digi-web.css, json-tree.js, http-refusal.js (DiGi.WebAPI README.md). -->
+	<Target Name="CopyDiGiWebAssets" BeforeTargets="Build">
+		<ItemGroup>
+			<DiGiWebAsset Include="$(ProjectDir)..\..\DiGi.WebAPI\DiGi.WebAPI\wwwroot\**\*.*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(DiGiWebAsset)" DestinationFiles="@(DiGiWebAsset->'$(ProjectDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+	</Target>
+
+	<!-- 3D viewer: gltf-viewer-core.js, gltf-viewer-panels.js, gltf-viewer.css (DiGi.GLTF.WebAPI README.md "Viewer assets"). -->
+	<Target Name="CopyGLTFViewerAssets" BeforeTargets="Build">
+		<ItemGroup>
+			<GLTFViewerAsset Include="$(ProjectDir)..\..\DiGi.GLTF.WebAPI\DiGi.GLTF.WebAPI\wwwroot\**\*.*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(GLTFViewerAsset)" DestinationFiles="@(GLTFViewerAsset->'$(ProjectDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 	</Target>
 
 	<Target Name="CopyFiles" AfterTargets="Build">

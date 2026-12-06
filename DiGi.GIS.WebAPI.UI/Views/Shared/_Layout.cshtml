@@ -21,6 +21,12 @@
     <meta property="twitter:description" content="@(ViewData["Description"] ?? "High-performance GIS data exchange platform by DigiProject.")" />
     <meta property="twitter:image" content="https://digiproject.uk/images/og-share-image.png" />
 
+    @* Shared sheets first, both copied at build: digi-web.css (DiGi.WebAPI), then gltf-viewer.css (DiGi.GLTF.WebAPI),
+       then the GIS-specific rules of this site. gltf-viewer.css is linked on every page, not only on the 3D viewer pages:
+       .gltf-card-title and .gltf-muted also style the dialogs of gis-common.js and ortodata-area.js and the building
+       model details page. *@
+    <link rel="stylesheet" href="~/css/digi-web.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/gltf-viewer.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gis-theme.css" asp-append-version="true" />
     <script>
         window.AppBaseUrl = '@Url.Content("~/")';

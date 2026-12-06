@@ -2,7 +2,8 @@
 // When exactly one building is selected in the 3D view (single click or marquee), a "Selection" card
 // appears in the side panel with a "Details" button linking to the standalone building
 // details page (building2D/detailsbyreference) and an "Export" button showing the selected
-// object's data as formatted JSON in a modal (OK closes, Copy puts the text on the clipboard).
+// object's data in the JSON details modal of gltf-viewer-panels.js (showJsonModal: an inspector with
+// Download and Close).
 // The details page renders only the details side of the references master-detail layout
 // (Building2DDetailsView) and loads the _Building2DView partial through the same AJAX pipeline,
 // so all of its scripts and styles work correctly.
@@ -18,6 +19,7 @@
 // card buttons stay hidden.
 
 import * as THREE from 'three';
+import { showJsonModal } from 'gltf-viewer-panels';
 
 const container = document.getElementById('gltf-viewer-container');
 const card = document.getElementById('building-details-card');
@@ -56,69 +58,11 @@ function worldCentroidOf(reference) {
     return { x: center.x + referencePoint.X, y: -center.z + referencePoint.Y };
 }
 
-// --- Export modal --------------------------------------------------------------------------------
-// Built lazily on first use, so both viewer pages get the same modal without duplicating markup.
+// --- Export -------------------------------------------------------------------------------------
 // The payload is the selected object's reference plus the domain data attached to the glTF extras
-// (the same data the Properties panel shows), formatted as indented JSON.
+// (the same data the Properties panel shows), or the picked antenna of the communication scene.
 
 let exportData = null;
-let exportModal = null;
-let exportPre = null;
-
-function ensureExportModal() {
-    if (exportModal) {
-        return;
-    }
-
-    exportModal = document.createElement('div');
-    exportModal.className = 'gis-modal-overlay';
-    exportModal.style.display = 'none';
-    exportModal.innerHTML =
-        '<div class="gis-card gis-modal gis-modal-wide">' +
-        '<h3 class="gltf-card-title">Export</h3>' +
-        '<pre class="gis-modal-pre"></pre>' +
-        '<div class="gis-modal-buttons">' +
-        '<button type="button" id="building-export-close-button" class="gis-button">Close</button>' +
-        '<button type="button" id="building-export-copy-button" class="gis-button">Copy</button>' +
-        '</div>' +
-        '</div>';
-    document.body.appendChild(exportModal);
-
-    exportPre = exportModal.querySelector('.gis-modal-pre');
-    const closeButton = exportModal.querySelector('#building-export-close-button');
-    const copyButton = exportModal.querySelector('#building-export-copy-button');
-
-    closeButton.addEventListener('click', () => {
-        exportModal.style.display = 'none';
-    });
-
-    copyButton.addEventListener('click', async () => {
-        const text = exportPre.textContent;
-        try {
-            await navigator.clipboard.writeText(text);
-        } catch {
-            // The Clipboard API needs a secure context; fall back to a hidden textarea selection.
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            textarea.remove();
-        }
-
-        // Brief label change as feedback that the payload is on the clipboard.
-        copyButton.textContent = 'Copied';
-        setTimeout(() => {
-            copyButton.textContent = 'Copy';
-        }, 1200);
-    });
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && exportModal.style.display !== 'none') {
-            exportModal.style.display = 'none';
-        }
-    });
-}
 
 if (container && card && showLink) {
     container.addEventListener('gltf-ready', (event) => {
@@ -287,8 +231,6 @@ if (container && card && showLink) {
             return;
         }
 
-        ensureExportModal();
-        exportPre.textContent = JSON.stringify(exportData, null, 2);
-        exportModal.style.display = 'flex';
+        showJsonModal('Export', exportData);
     });
 }

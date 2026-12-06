@@ -1,3 +1,8 @@
+// Owner: DiGi.WebAPI (DiGi.WebAPI/wwwroot/js/json-tree.js). Edit this file ONLY there: DiGi.GIS.WebAPI.UI,
+// DiGi.WebAPI.UI and DiGi.GLTF.WebAPI receive a build-time copy (CopyDiGiWebAssets target, DiGi.WebAPI
+// README.md), so an edit made in a copy is overwritten by the next build. This header ends at the first
+// blank line; the text below it is the DiGi.GIS.WebAPI.UI original, unchanged.
+
 // DiGi.GIS.WebAPI.UI — interactive JSON inspector for DiGi-serialized objects.
 // Used by the Properties panel of the 3D viewers (gltf-viewer.js) and its pop-out window.
 //
