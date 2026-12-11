@@ -171,6 +171,12 @@ namespace DiGi.GIS.WebAPI.UI.Constants
         public const string OrtoAreaLabelsUri = GISWebAPIUri + "/gis/ortoarea/labelsbyboundingbox";
 
         /// <summary>
+        /// URI of the GIS Web API endpoint E3 comparing the interpreted reference sample of a test area with BDOT10k and, optionally, with open building datasets: commission, omission and indeterminate counts for one epoch, and per dataset how many reference objects it detects (paper 01, sections 4.4 and 5.2; issue #100).
+        /// <para>Requires a signed-in session. Answers counts only, no interpreter identity.</para>
+        /// </summary>
+        public const string OrtoAreaValidationSummaryUri = GISWebAPIUri + "/gis/ortoarea/validationsummary";
+
+        /// <summary>
         /// URI of the GIS Web API endpoint upserting one object &#215; epoch label of a test area for the caller's own identity; the interpreter and the observation dates are stamped server-side (issue #84).
         /// <para>Requires a signed-in session.</para>
         /// </summary>

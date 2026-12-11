@@ -1795,7 +1795,7 @@ Distinct from [OrtoDatasController](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.W
 
 The page requires a session: the page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (`wwwroot/js/user.js`).
 
-The `area/` actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object × epoch. They are relays and nothing more - query names, bodies and statuses pass through as the sibling `/gis/ortoarea/` routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.
+The `area/` actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object × epoch, plus the read-only E3 validation summary of an area (issue #100). They are relays and nothing more - query names, bodies and statuses pass through as the sibling `/gis/ortoarea/` routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.
 
 ```csharp
 public class OrtoDataController : Microsoft.AspNetCore.Mvc.Controller
@@ -2064,6 +2064,65 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the upstream body, 400 when a corner is missing or not a number, 401 without a session, 503 when the service answered nothing at all, or the status the service answered with\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken)'></a>
+
+## OrtoDataController\.GetAreaValidationSummaryAsync\(Nullable\<double\>, Nullable\<double\>, Nullable\<double\>, Nullable\<double\>, Nullable\<short\>, List\<string\>, CancellationToken\) Method
+
+Relays the E3 validation summary of a test area \(issue \#100\): the interpreted reference sample of one epoch compared with BDOT10k \- commission, omission and the indeterminate share \- and, for each open building dataset named, how many reference objects it detects, verbatim\.
+
+Read-only and counts only, but behind the session like every route of the service. [epochyear](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).epochyear 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.OrtoDataController\.GetAreaValidationSummaryAsync\(System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<short\>, System\.Collections\.Generic\.List\<string\>, System\.Threading\.CancellationToken\)\.epochyear') is relayed only when given (the service then takes the latest labelled epoch), and every [datasetkeys](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).datasetkeys 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.OrtoDataController\.GetAreaValidationSummaryAsync\(System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<double\>, System\.Nullable\<short\>, System\.Collections\.Generic\.List\<string\>, System\.Threading\.CancellationToken\)\.datasetkeys') value travels as its own repeated `datasetkeys` parameter, in order, because the service binds a list and [DiGi\.WebAPI\.Classes\.UrlBuilder\.AddParameter\(System\.String,System\.String\)](https://learn.microsoft.com/en-us/dotnet/api/digi.webapi.classes.urlbuilder.addparameter#digi-webapi-classes-urlbuilder-addparameter(system-string-system-string) 'DiGi\.WebAPI\.Classes\.UrlBuilder\.AddParameter\(System\.String,System\.String\)') keeps only the last value of a name. The service's command timeout is not relayed: its default applies.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetAreaValidationSummaryAsync(System.Nullable<double> x_1, System.Nullable<double> y_1, System.Nullable<double> x_2, System.Nullable<double> y_2, System.Nullable<short> epochyear, System.Collections.Generic.List<string>? datasetkeys, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).x_1'></a>
+
+`x_1` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The X coordinate of the first bounding\-box corner \(EPSG:2180\), or null when the query carries none\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).y_1'></a>
+
+`y_1` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The Y coordinate of the first bounding\-box corner \(EPSG:2180\), or null when the query carries none\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).x_2'></a>
+
+`x_2` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The X coordinate of the second bounding\-box corner \(EPSG:2180\), or null when the query carries none\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).y_2'></a>
+
+`y_2` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The Y coordinate of the second bounding\-box corner \(EPSG:2180\), or null when the query carries none\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).epochyear'></a>
+
+`epochyear` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Int16](https://learn.microsoft.com/en-us/dotnet/api/system.int16 'System\.Int16')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The imagery epoch to evaluate, or null for the latest epoch labelled in the area\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).datasetkeys'></a>
+
+`datasetkeys` [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')
+
+The open building datasets to compare \(`eubucco`, `overture`, `osm`, `dbsm`, `microsoft`\), or null / empty to evaluate BDOT10k only; blank values are dropped\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetAreaValidationSummaryAsync(System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_double_,System.Nullable_short_,System.Collections.Generic.List_string_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the upstream body, 400 when a corner is missing or not a number, 401 without a session, 503 when the service answered nothing at all, or the status the service answered with \(400 for an unknown dataset key or an area not initialized yet, 404 for a dataset not imported yet\)\.
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.GetBuildingAsync(System.Nullable_int_,string,System.Threading.CancellationToken)'></a>
 

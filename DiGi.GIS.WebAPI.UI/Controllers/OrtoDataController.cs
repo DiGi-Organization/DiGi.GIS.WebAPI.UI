@@ -18,7 +18,7 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
     /// Provides the Orto Data verification page and the endpoints it uses, each relaying to the GIS Web API with the visitor's session presented as a bearer token.
     /// <para>Distinct from <see cref="OrtoDatasController"/>, which serves the orthophoto coverage panel of the building details page. This controller is the whole of a standalone page: it draws a building that has photos but no user year built answer yet, shows one card per photo year, and records the reviewer's answer.</para>
     /// <para>The page requires a session: the page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (<c>wwwroot/js/user.js</c>).</para>
-    /// <para>The <c>area/</c> actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object &#215; epoch. They are relays and nothing more - query names, bodies and statuses pass through as the sibling <c>/gis/ortoarea/</c> routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.</para>
+    /// <para>The <c>area/</c> actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object &#215; epoch, plus the read-only E3 validation summary of an area (issue #100). They are relays and nothing more - query names, bodies and statuses pass through as the sibling <c>/gis/ortoarea/</c> routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.</para>
     /// </summary>
     [Route("[controller]")]
     public class OrtoDataController : Controller
@@ -527,6 +527,66 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
             urlBuilder = urlBuilder.AddParameter("y_2", y_2.Value);
 
             WebAPIResponse? webAPIResponse = await httpClient.ResponseAsync(HttpMethod.Get, urlBuilder.ToString(), tokenString, cancellationToken);
+            if (webAPIResponse is null)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (webAPIResponse.StatusCode != StatusCodes.Status200OK)
+            {
+                return StatusCode(webAPIResponse.StatusCode);
+            }
+
+            return Ok(webAPIResponse.Json);
+        }
+
+        /// <summary>
+        /// Relays the E3 validation summary of a test area (issue #100): the interpreted reference sample of one epoch compared with BDOT10k - commission, omission and the indeterminate share - and, for each open building dataset named, how many reference objects it detects, verbatim.
+        /// <para>Read-only and counts only, but behind the session like every route of the service. <paramref name="epochyear"/> is relayed only when given (the service then takes the latest labelled epoch), and every <paramref name="datasetkeys"/> value travels as its own repeated <c>datasetkeys</c> parameter, in order, because the service binds a list and <see cref="UrlBuilder.AddParameter(string, string?)"/> keeps only the last value of a name. The service's command timeout is not relayed: its default applies.</para>
+        /// </summary>
+        /// <param name="x_1">The X coordinate of the first bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="y_1">The Y coordinate of the first bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="x_2">The X coordinate of the second bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="y_2">The Y coordinate of the second bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="epochyear">The imagery epoch to evaluate, or null for the latest epoch labelled in the area.</param>
+        /// <param name="datasetkeys">The open building datasets to compare (<c>eubucco</c>, <c>overture</c>, <c>osm</c>, <c>dbsm</c>, <c>microsoft</c>), or null / empty to evaluate BDOT10k only; blank values are dropped.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the upstream body, 400 when a corner is missing or not a number, 401 without a session, 503 when the service answered nothing at all, or the status the service answered with (400 for an unknown dataset key or an area not initialized yet, 404 for a dataset not imported yet).</returns>
+        [HttpGet("area/validationsummary")]
+        public async Task<IActionResult> GetAreaValidationSummaryAsync(double? x_1, double? y_1, double? x_2, double? y_2, short? epochyear, [FromQuery(Name = "datasetkeys")] List<string>? datasetkeys, CancellationToken cancellationToken = default)
+        {
+            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
+            if (string.IsNullOrWhiteSpace(tokenString))
+            {
+                return Unauthorized();
+            }
+
+            // Nullable bindings on purpose: an absent corner must be refused rather than read as zero.
+            if (!x_1.HasValue || !y_1.HasValue || !x_2.HasValue || !y_2.HasValue)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient();
+
+            UrlBuilder urlBuilder = new(Constants.Default.OrtoAreaValidationSummaryUri);
+            urlBuilder = urlBuilder.AddParameter("x_1", x_1.Value);
+            urlBuilder = urlBuilder.AddParameter("y_1", y_1.Value);
+            urlBuilder = urlBuilder.AddParameter("x_2", x_2.Value);
+            urlBuilder = urlBuilder.AddParameter("y_2", y_2.Value);
+            if (epochyear.HasValue)
+            {
+                urlBuilder = urlBuilder.AddParameter("epochyear", (int)epochyear.Value);
+            }
+
+            // The corners are always present, so the built URL already carries its '?' and each key is appended as '&datasetkeys=...'.
+            string url = urlBuilder.ToString();
+            if (datasetkeys is not null)
+            {
+                url += string.Concat(datasetkeys.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => "&datasetkeys=" + System.Net.WebUtility.UrlEncode(x)));
+            }
+
+            WebAPIResponse? webAPIResponse = await httpClient.ResponseAsync(HttpMethod.Get, url, tokenString, cancellationToken);
             if (webAPIResponse is null)
             {
                 return StatusCode(StatusCodes.Status503ServiceUnavailable);

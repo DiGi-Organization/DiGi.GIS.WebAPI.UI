@@ -863,6 +863,21 @@ public const double OrtoAreaTolerance = 0.001;
 #### Field Value
 [System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')
 
+<a name='DiGi.GIS.WebAPI.UI.Constants.Default.OrtoAreaValidationSummaryUri'></a>
+
+## Default\.OrtoAreaValidationSummaryUri Field
+
+URI of the GIS Web API endpoint E3 comparing the interpreted reference sample of a test area with BDOT10k and, optionally, with open building datasets: commission, omission and indeterminate counts for one epoch, and per dataset how many reference objects it detects \(paper 01, sections 4\.4 and 5\.2; issue \#100\)\.
+
+Requires a signed-in session. Answers counts only, no interpreter identity.
+
+```csharp
+public const string OrtoAreaValidationSummaryUri = "https://api.digiproject.uk/gis/ortoarea/validationsummary";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.GIS.WebAPI.UI.Constants.Default.OrtoDataImageByReferenceUri'></a>
 
 ## Default\.OrtoDataImageByReferenceUri Field
