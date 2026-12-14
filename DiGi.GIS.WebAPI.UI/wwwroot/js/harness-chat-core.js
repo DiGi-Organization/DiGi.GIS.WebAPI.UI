@@ -14,11 +14,13 @@
  *   POST sessions/{id}/toolresults { ToolUseId, Content, IsError } -> 204 (the answer to a ClientToolCallEvent)
  *
  * Client tools: create(container, { clientTools: { definitions, run } }) declares tools that run in the page.
- * definitions ({ name, description, input_schema }, the Anthropic tool format) go with every message; the host accepts
- * them only when it implements IHarnessClientToolHost. On each ClientToolCallEvent the widget calls
- * run(name, input) - one call at a time, in arrival order, since edits depend on order - and posts what it returns
- * (a string as is, anything else as JSON) or, when it throws, the error message with IsError. The tool row shows the
- * call running in the page, then ok or failed as for server tools.
+ * The names of definitions (tool names, or { name, ... } objects such as listTools() returns) go with every message;
+ * the model gets the host's own definitions, and only when the host implements IHarnessClientToolHost. The server
+ * sends the client calls of a step one at a time in the model's order; the widget still runs them one at a time, in
+ * arrival order. On each ClientToolCallEvent it calls run(name, input) and posts what it returns (a string as is,
+ * anything else as JSON) or, when it throws, the error message with IsError. The adapter must throw on a refusal:
+ * returning { ok: false } would be posted as a success. The tool row shows the call running in the page, then ok or
+ * failed as for server tools; a call that ran after Stop (its answer gets 404) is marked "applied after stop".
  *
  * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
  * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
@@ -616,6 +618,14 @@
                         toolCall.metrics.textContent = 'in the page…';
                     }
                 },
+                markClientToolStale(id) {
+                    const toolCall = view.toolCalls[id];
+                    if (toolCall) {
+                        toolCall.item.classList.remove('harness-chat-tool-running');
+                        toolCall.item.classList.add('harness-chat-tool-stale');
+                        toolCall.metrics.textContent = 'applied after stop';
+                    }
+                },
                 endTool(id, isError, durationMilliseconds, characters, truncated) {
                     const toolCall = view.toolCalls[id];
                     if (!toolCall) {
@@ -916,7 +926,7 @@
                             break;
                         case 'ClientToolCallEvent':
                             view.markClientTool(event.ToolUseId);
-                            clientQueue = clientQueue.then(() => runClientTool(sessionId, event, signal));
+                            clientQueue = clientQueue.then(() => runClientTool(sessionId, event, signal, view));
                             break;
                         case 'ToolCallCompletedEvent':
                             view.endTool(event.ToolUseId, !!event.IsError, event.DurationMilliseconds, event.Characters, !!event.Truncated);
@@ -1021,7 +1031,8 @@
         }
 
         // Runs one client tool call and posts its answer; the queue in send() keeps the calls one at a time.
-        async function runClientTool(sessionId, event, signal) {
+        async function runClientTool(sessionId, event, signal, view) {
+            // A call not started before Stop never runs; one that already ran is still reported below.
             if (signal.aborted || !sessionId) {
                 return;
             }
@@ -1040,16 +1051,12 @@
                 }
 
                 try {
-                    const result = await clientTools.run(event.ToolName, input);
+                    const result = await clientTools.run(event.Name, input);
                     content = result === undefined ? null : result;
                 } catch (error) {
                     content = error && error.message ? error.message : String(error);
                     isError = true;
                 }
-            }
-
-            if (signal.aborted) {
-                return;
             }
 
             try {
@@ -1059,8 +1066,11 @@
                     body: JSON.stringify({ ToolUseId: event.ToolUseId, Content: content, IsError: isError }),
                 });
 
-                if (!response.ok) {
-                    console.warn(`Harness chat: the answer to ${event.ToolName} was not taken (HTTP ${response.status}).`);
+                if (response.status === 404) {
+                    // The server no longer waits (Stop, timeout or a closed session): the change stays applied in the page.
+                    view.markClientToolStale(event.ToolUseId);
+                } else if (!response.ok) {
+                    console.warn(`Harness chat: the answer to ${event.Name} was not taken (HTTP ${response.status}).`);
                 }
             } catch (error) {
                 console.warn('Harness chat: the answer to a client tool could not be sent.', error);
@@ -1070,7 +1080,8 @@
         function postMessage(text) {
             const body = { Text: text, ThinkingVisibility: state.thinkingVisibility };
             if (clientTools && clientTools.definitions.length > 0) {
-                body.ClientTools = clientTools.definitions;
+                // Only the names travel: the model gets the host's own definitions.
+                body.ClientTools = clientTools.definitions.map(x => (typeof x === 'string' ? x : x && x.name)).filter(Boolean);
             }
 
             return request(`/sessions/${encodeURIComponent(state.sessionId)}/messages`, {
