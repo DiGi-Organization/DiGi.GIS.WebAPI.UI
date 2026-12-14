@@ -1177,9 +1177,17 @@ body.ortodata-epoch-open {
         display: none;
     }
 
+    /* The row aligns its items' margin boxes, so the label's general 10px bottom margin would drop the button
+       below the input: the label keeps no margin here and the row carries the spacing instead. */
     .gis-token-secret .gis-field-label {
         flex: 1;
         min-width: 0;
+        margin-bottom: 0;
+    }
+
+    .gis-token-secret .gis-button {
+        flex: 0 0 auto;
+        white-space: nowrap;
     }
 
     .gis-token-secret input {
