@@ -45,6 +45,14 @@
 		<Copy SourceFiles="$(ProjectDir)..\..\DiGi.Harness.WebAPI\DiGi.Harness.WebAPI\wwwroot\js\harness-chat-core.js" DestinationFolder="$(ProjectDir)wwwroot\js\" SkipUnchangedFiles="true" />
 	</Target>
 
+	<!-- The header's session helper user.js is owned by DiGi.User.WebAPI.UI, with the sign-in relay (UserController). -->
+	<Target Name="CopyUserAssets" BeforeTargets="Build">
+		<ItemGroup>
+			<UserAsset Include="$(ProjectDir)..\..\DiGi.User.WebAPI.UI\DiGi.User.WebAPI.UI\wwwroot\**\*.*" />
+		</ItemGroup>
+		<Copy SourceFiles="@(UserAsset)" DestinationFiles="@(UserAsset->'$(ProjectDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+	</Target>
+
 	<!-- Base site shell: digi-web.css, json-tree.js, http-refusal.js (DiGi.WebAPI README.md). -->
 	<Target Name="CopyDiGiWebAssets" BeforeTargets="Build">
 		<ItemGroup>
@@ -174,6 +182,9 @@
 		</Reference>
 		<Reference Include="DiGi.Weather">
 		  <HintPath>..\..\DiGi.Weather\bin\DiGi.Weather.dll</HintPath>
+		</Reference>
+		<Reference Include="DiGi.User.WebAPI.UI">
+			<HintPath>..\..\DiGi.User.WebAPI.UI\bin\DiGi.User.WebAPI.UI.dll</HintPath>
 		</Reference>
 		<Reference Include="DiGi.WebAPI">
 			<HintPath>..\..\DiGi.WebAPI\bin\DiGi.WebAPI.dll</HintPath>

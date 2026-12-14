@@ -983,28 +983,6 @@ The live column catalog, resolving each level's unique identifier to the column 
 [TypologyRepresentativeViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.TypologyRepresentativeViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.TypologyRepresentativeViewModel')  
 The view model, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when an input is missing, the table carries no reference column or no row, or no building is complete enough to be chosen\.
 
-<a name='DiGi.GIS.WebAPI.UI.Create.UserTokenCookieOptions()'></a>
-
-## Create\.UserTokenCookieOptions\(\) Method
-
-Creates the options this application writes and deletes its session token cookie with\.
-
-`HttpOnly` puts the token out of reach of every script on the page: the browser presents it on each request, but nothing running in the page can read, copy or forward it. `Secure` keeps it off a plaintext connection - local development is served over https as well, so this holds there too.
-
-`SameSite=Lax` means a cross-site POST does not carry the cookie, which is what lets the relay actions accept a request without an antiforgery token. Relaxing it to `None` without adding one would open them to cross-site forgery.
-
-No expiry is set, so this is a session cookie. A token issued by the service lives one hour (`DiGi.User.WebAPI.Constants.Session.TokenLifetime`) and the signing key is regenerated whenever that host restarts, so a longer-lived cookie would only keep a dead token around to be refused.
-
-A cookie is deleted by matching its name, path and domain, so the delete has to be given the same options as the append. That is why they are created here once rather than written out at each call site.
-
-```csharp
-public static Microsoft.AspNetCore.Http.CookieOptions UserTokenCookieOptions();
-```
-
-#### Returns
-[Microsoft\.AspNetCore\.Http\.CookieOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions 'Microsoft\.AspNetCore\.Http\.CookieOptions')  
-The [Microsoft\.AspNetCore\.Http\.CookieOptions](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.cookieoptions 'Microsoft\.AspNetCore\.Http\.CookieOptions') used for the session token cookie\.
-
 <a name='DiGi.GIS.WebAPI.UI.Create.ViewRange(System.Nullable_double_)'></a>
 
 ## Create\.ViewRange\(Nullable\<double\>\) Method
@@ -3307,31 +3285,6 @@ An optional tolerance for the spatial query, in metres\.
 #### Returns
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
 The terrain service URL, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the area cannot be requested\.
-
-<a name='DiGi.GIS.WebAPI.UI.Query.TokenString(thisstring)'></a>
-
-## Query\.TokenString\(this string\) Method
-
-Reads the session token out of the body a login or refresh answered with\.
-
-The user authentication service returns an anonymous object for both, which ASP.NET Core serializes camelCase, so the property is matched case-insensitively rather than against the spelling either side happens to use today.
-
-A body that is missing, is not an object, or carries no usable token collapses to [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null'): to this application "no token" and "a body that made no sense" are the same failure to sign in, and neither is worth telling the visitor apart.
-
-```csharp
-public static string? TokenString(this string? json);
-```
-#### Parameters
-
-<a name='DiGi.GIS.WebAPI.UI.Query.TokenString(thisstring).json'></a>
-
-`json` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
-
-The response body to read\. This value can be null\.
-
-#### Returns
-[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')  
-The session token, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when the body carries none\.
 
 <a name='DiGi.GIS.WebAPI.UI.Query.TryConvertValue(object,DiGi.Core.Enums.DataType,object)'></a>
 

@@ -46,6 +46,11 @@ webApplicationBuilder.Services.AddCors(options =>
 // Register IHttpClientFactory to allow server-side API calls
 webApplicationBuilder.Services.AddHttpClient();
 
+// Sign-in (DiGi.WebAPI.UI#6): the relay of DiGi.User.WebAPI.UI - /login, user/login, user/me, user/session,
+// user/session/refresh, user/logout - with this host's own host-only HttpOnly cookie. Its UserController is found as an
+// application part of the referenced assembly; this registers the HTTP client it relays through.
+await DiGi.User.WebAPI.UI.Modify.InitializeAsync(webApplicationBuilder.Services);
+
 // One gate for every solar radiation solve on this host: a solve already uses every core, so solves
 // queue instead of running side by side (DiGi-Organization/DiGi.Solar#7). Keyed, so that nothing else
 // resolving a SemaphoreSlim receives it; the background jobs (issue #60) share it with the requests.

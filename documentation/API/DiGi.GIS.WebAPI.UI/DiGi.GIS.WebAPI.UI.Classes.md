@@ -206,7 +206,7 @@ public System.Nullable<double> RelativePermittivity { get; set; }
 
 The GIS side of the AI assistant \(DiGi\.GIS\.WebAPI\.UI\#88\): who the user is, the GIS Web API tools bound to that user's token, and the GIS system prompt\. Registered as a singleton\.
 
-The user is the email of the session behind the `digi_user_token` cookie, checked on every request against [UserSessionUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.UserSessionUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.UserSessionUri'), so a cookie the user service no longer accepts gets no chat. The tools call [GISWebAPIUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISWebAPIUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISWebAPIUri') with that same token, so the assistant can read only what the user could read.
+The user is the email of the session behind the `digi_user_token` cookie, checked on every request against [DiGi\.User\.WebAPI\.UI\.Constants\.Default\.UserSessionUri](https://learn.microsoft.com/en-us/dotnet/api/digi.user.webapi.ui.constants.default.usersessionuri 'DiGi\.User\.WebAPI\.UI\.Constants\.Default\.UserSessionUri'), so a cookie the user service no longer accepts gets no chat. The tools call [GISWebAPIUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISWebAPIUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISWebAPIUri') with that same token, so the assistant can read only what the user could read.
 
 The tools see a filtered copy of [GISSwaggerUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISSwaggerUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISSwaggerUri'): `/gis/` paths only, every GET, and only the POST endpoints listed in [HarnessGISFileName](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessGISFileName 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessGISFileName') (read-only queries). The document is fetched on first use and refreshed after [HarnessSwaggerRefreshMinutes](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessSwaggerRefreshMinutes 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessSwaggerRefreshMinutes'); a failed refresh keeps the previous copy.
 
@@ -317,7 +317,7 @@ The two tools\.
 
 ## GISHarnessHost\.UserAsync\(HttpContext, CancellationToken\) Method
 
-Resolves the signed\-in user from the `digi_user_token` cookie by asking the user service for the session behind it\.
+Resolves the signed\-in user from the `digi_user_token` cookie by asking the user service for the session behind it \([DiGi\.User\.WebAPI\.UI\.Query\.UserEmailAsync\(Microsoft\.AspNetCore\.Http\.HttpContext,System\.Net\.Http\.IHttpClientFactory,System\.Threading\.CancellationToken\)](https://learn.microsoft.com/en-us/dotnet/api/digi.user.webapi.ui.query.useremailasync#digi-user-webapi-ui-query-useremailasync(microsoft-aspnetcore-http-httpcontext-system-net-http-ihttpclientfactory-system-threading-cancellationtoken) 'DiGi\.User\.WebAPI\.UI\.Query\.UserEmailAsync\(Microsoft\.AspNetCore\.Http\.HttpContext,System\.Net\.Http\.IHttpClientFactory,System\.Threading\.CancellationToken\)'), fail closed\)\.
 
 ```csharp
 public System.Threading.Tasks.Task<DiGi.Harness.WebAPI.Classes.HarnessUser?> UserAsync(Microsoft.AspNetCore.Http.HttpContext httpContext, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
@@ -340,7 +340,7 @@ Implements [UserAsync\(HttpContext, CancellationToken\)](https://learn.microsoft
 
 #### Returns
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[DiGi\.Harness\.WebAPI\.Classes\.HarnessUser](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.classes.harnessuser 'DiGi\.Harness\.WebAPI\.Classes\.HarnessUser')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
-The user \(id and display name are the session email, the credential is the token\), or null when there is no cookie or the service does not accept it\.
+The user \(id and display name are the session email, the credential is the token\), or null when there is no cookie, the service does not accept it or cannot be reached\.
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.OrtoDataBuildingResponse'></a>
 
@@ -1858,49 +1858,6 @@ public int Id { get; set; }
 
 #### Property Value
 [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
-
-<a name='DiGi.GIS.WebAPI.UI.Classes.UserLoginParameter'></a>
-
-## UserLoginParameter Class
-
-The credentials a visitor submits on the sign\-in page, relayed to the user authentication service\.
-
-These two property names are the wire contract of `POST /user/login` and must match `DiGi.User.Classes.UserLogin`. This application reaches that service over HTTP only, so nothing checks them at compile time and a rename on either side fails silently - diff them by hand whenever either moves (Coding - WebAPI Contracts, section 5).
-
-[Password](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.UserLoginParameter.Password 'DiGi\.GIS\.WebAPI\.UI\.Classes\.UserLoginParameter\.Password') is a secret in transit. It is never logged, never echoed back to the browser and never written into a view.
-
-```csharp
-public class UserLoginParameter
-```
-
-Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → UserLoginParameter
-### Properties
-
-<a name='DiGi.GIS.WebAPI.UI.Classes.UserLoginParameter.Email'></a>
-
-## UserLoginParameter\.Email Property
-
-Gets or sets the email address identifying the account\.
-
-```csharp
-public string? Email { get; set; }
-```
-
-#### Property Value
-[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
-
-<a name='DiGi.GIS.WebAPI.UI.Classes.UserLoginParameter.Password'></a>
-
-## UserLoginParameter\.Password Property
-
-Gets or sets the password submitted for the account\.
-
-```csharp
-public string? Password { get; set; }
-```
-
-#### Property Value
-[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.UserYearBuiltParameter'></a>
 

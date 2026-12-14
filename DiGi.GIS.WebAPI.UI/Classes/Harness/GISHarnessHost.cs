@@ -17,7 +17,7 @@ namespace DiGi.GIS.WebAPI.UI.Classes
 {
     /// <summary>
     /// The GIS side of the AI assistant (DiGi.GIS.WebAPI.UI#88): who the user is, the GIS Web API tools bound to that user's token, and the GIS system prompt. Registered as a singleton.
-    /// <para>The user is the email of the session behind the <c>digi_user_token</c> cookie, checked on every request against <see cref="Constants.Default.UserSessionUri"/>, so a cookie the user service no longer accepts gets no chat. The tools call <see cref="Constants.Default.GISWebAPIUri"/> with that same token, so the assistant can read only what the user could read.</para>
+    /// <para>The user is the email of the session behind the <c>digi_user_token</c> cookie, checked on every request against <see cref="User.WebAPI.UI.Constants.Default.UserSessionUri"/>, so a cookie the user service no longer accepts gets no chat. The tools call <see cref="Constants.Default.GISWebAPIUri"/> with that same token, so the assistant can read only what the user could read.</para>
     /// <para>The tools see a filtered copy of <see cref="Constants.Default.GISSwaggerUri"/>: <c>/gis/</c> paths only, every GET, and only the POST endpoints listed in <see cref="Constants.Default.HarnessGISFileName"/> (read-only queries). The document is fetched on first use and refreshed after <see cref="Constants.Default.HarnessSwaggerRefreshMinutes"/>; a failed refresh keeps the previous copy.</para>
     /// </summary>
     public sealed class GISHarnessHost : IHarnessHost, IDisposable
@@ -48,47 +48,22 @@ namespace DiGi.GIS.WebAPI.UI.Classes
         }
 
         /// <summary>
-        /// Resolves the signed-in user from the <c>digi_user_token</c> cookie by asking the user service for the session behind it.
+        /// Resolves the signed-in user from the <c>digi_user_token</c> cookie by asking the user service for the session behind it (<see cref="User.WebAPI.UI.Query.UserEmailAsync(HttpContext?, IHttpClientFactory?, CancellationToken)"/>, fail closed).
         /// </summary>
         /// <param name="httpContext">The request.</param>
         /// <param name="cancellationToken">The token that cancels the lookup.</param>
-        /// <returns>The user (id and display name are the session email, the credential is the token), or null when there is no cookie or the service does not accept it.</returns>
+        /// <returns>The user (id and display name are the session email, the credential is the token), or null when there is no cookie, the service does not accept it or cannot be reached.</returns>
         public async Task<HarnessUser?> UserAsync(HttpContext httpContext, CancellationToken cancellationToken = default)
         {
-            string? tokenString = httpContext?.Request.Cookies[Constants.Default.UserTokenCookieName];
-            if (string.IsNullOrWhiteSpace(tokenString))
+            string? tokenString = User.WebAPI.UI.Query.UserTokenString(httpContext);
+            if (tokenString is null)
             {
                 return null;
             }
 
-            HttpClient httpClient = httpClientFactory.CreateClient();
-            WebAPIResponse? webAPIResponse = await httpClient.ResponseAsync(HttpMethod.Get, Constants.Default.UserSessionUri, tokenString, cancellationToken);
-            if (webAPIResponse is null || webAPIResponse.StatusCode != StatusCodes.Status200OK || string.IsNullOrWhiteSpace(webAPIResponse.Json))
-            {
-                return null;
-            }
+            string? email = await User.WebAPI.UI.Query.UserEmailAsync(httpContext, httpClientFactory, cancellationToken);
 
-            string? email = null;
-            try
-            {
-                if (JsonNode.Parse(webAPIResponse.Json) is JsonObject jsonObject)
-                {
-                    foreach (KeyValuePair<string, JsonNode?> keyValuePair in jsonObject)
-                    {
-                        if (string.Equals(keyValuePair.Key, "email", StringComparison.OrdinalIgnoreCase) && keyValuePair.Value is JsonValue jsonValue && jsonValue.TryGetValue(out string? email_Temp))
-                        {
-                            email = email_Temp;
-                            break;
-                        }
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-
-            return string.IsNullOrWhiteSpace(email) ? null : new HarnessUser(email, email, tokenString);
+            return email is null ? null : new HarnessUser(email, email, tokenString);
         }
 
         /// <summary>

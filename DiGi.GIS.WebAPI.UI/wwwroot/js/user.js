@@ -1,12 +1,17 @@
 /**
- * Session helpers for the GIS front end.
+ * Session helpers for the header of a DiGi web host (gis.digiproject.uk, digi.digiproject.uk).
+ *
+ * Owned by DiGi.User.WebAPI.UI and copied into each host by a build target: edit it there, never in a host's
+ * wwwroot. The host's layout supplies the elements looked up by id below (gis-user-login, gis-user-toggle,
+ * gis-user-menu, gis-user-name, gis-user-email, gis-user-logout), its sign-in view the form ones
+ * (gis-login-error, gis-login-submit).
  *
  * The session token is not here, and cannot be: it lives in an HttpOnly cookie written by this
  * application's server, so every function below asks this application's own /user endpoints and lets the
  * server present the token to the authentication service. Nothing in this file can read, copy or leak the
  * credential, which is the point of keeping it out of the page.
  *
- * Grouped into one object rather than left as loose globals like gis-common.js: names such as logout() and
+ * Grouped into one object rather than left as loose globals: names such as logout() and
  * refresh() are too general to own at window scope.
  */
 const digiUser = (function () {
@@ -77,12 +82,24 @@ const digiUser = (function () {
     }
 
     /**
+     * Options of a POST that carries no data: an empty JSON object.
+     *
+     * The server's POST actions accept application/json only - the CSRF defence that stands in for an
+     * antiforgery token, since an HTML form cannot send that content type (UserController in DiGi.User.WebAPI.UI).
+     *
+     * @returns {RequestInit} The fetch options.
+     */
+    function jsonPost() {
+        return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' };
+    }
+
+    /**
      * Carries the session forward by asking the server to exchange the presented token for a new one.
      *
      * @returns {Promise<boolean>} True when the session was renewed.
      */
     async function refresh() {
-        const response = await fetch(`${baseUrl()}/user/session/refresh`, { method: 'POST' });
+        const response = await fetch(`${baseUrl()}/user/session/refresh`, jsonPost());
         return response.ok;
     }
 
@@ -95,7 +112,7 @@ const digiUser = (function () {
      */
     async function logout() {
         try {
-            await fetch(`${baseUrl()}/user/logout`, { method: 'POST' });
+            await fetch(`${baseUrl()}/user/logout`, jsonPost());
         } catch (error) {
             console.error('Error signing out:', error);
         }
