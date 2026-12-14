@@ -171,6 +171,12 @@ namespace DiGi.GIS.WebAPI.UI.Constants
         public const string OrtoAreaLabelsUri = GISWebAPIUri + "/gis/ortoarea/labelsbyboundingbox";
 
         /// <summary>
+        /// URI of the GIS Web API endpoint exporting the label rows of one test area (or, with no bounding box, of every area) as one CSV file in the columns the page's export has always had - built on the server, so the page, a script and an AI model holding a personal access token all read the same file.
+        /// <para>Requires a signed-in session or a personal access token of scope <c>gis.ortoarea.read</c>.</para>
+        /// </summary>
+        public const string OrtoAreaLabelsExportUri = GISWebAPIUri + "/gis/ortoarea/labelsexport";
+
+        /// <summary>
         /// URI of the GIS Web API endpoint E3 comparing the interpreted reference sample of a test area with BDOT10k and, optionally, with open building datasets: commission, omission and indeterminate counts for one epoch, and per dataset how many reference objects it detects (paper 01, sections 4.4 and 5.2; issue #100).
         /// <para>Requires a signed-in session. Answers counts only, no interpreter identity.</para>
         /// </summary>

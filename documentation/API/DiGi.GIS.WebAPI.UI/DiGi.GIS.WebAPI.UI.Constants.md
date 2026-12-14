@@ -790,6 +790,21 @@ public const string OrtoAreaItemsUri = "https://api.digiproject.uk/gis/ortoarea/
 #### Field Value
 [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
+<a name='DiGi.GIS.WebAPI.UI.Constants.Default.OrtoAreaLabelsExportUri'></a>
+
+## Default\.OrtoAreaLabelsExportUri Field
+
+URI of the GIS Web API endpoint exporting the label rows of one test area \(or, with no bounding box, of every area\) as one CSV file in the columns the page's export has always had \- built on the server, so the page, a script and an AI model holding a personal access token all read the same file\.
+
+Requires a signed-in session or a personal access token of scope `gis.ortoarea.read`.
+
+```csharp
+public const string OrtoAreaLabelsExportUri = "https://api.digiproject.uk/gis/ortoarea/labelsexport";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.GIS.WebAPI.UI.Constants.Default.OrtoAreaLabelsUri'></a>
 
 ## Default\.OrtoAreaLabelsUri Field

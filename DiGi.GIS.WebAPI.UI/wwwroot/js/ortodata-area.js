@@ -2095,7 +2095,10 @@
 
     /** downloadText idiom of typology.js: a Blob, a temporary anchor, one click. */
     function downloadText(text, fileName) {
-        const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+        downloadBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }), fileName);
+    }
+
+    function downloadBlob(blob, fileName) {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
@@ -2120,6 +2123,38 @@
         elements.export.disabled = true;
         try {
             showStatus('Reading the labels...');
+
+            // The file is built by the GIS Web API (gis/ortoarea/labelsexport), the same one a script or an AI model
+            // holding a personal access token reads, so every reader gets identical rows.
+            let response = null;
+            try {
+                response = await digiUser.fetchWithAuth(areaUrl('export', state.bbox), { method: 'GET' });
+            } catch (error) {
+                response = null;
+            }
+
+            const fileName = `orto-area-${(state.areaKey || 'area').replace(/[^\w.-]+/g, '_')}.csv`;
+
+            if (response !== null && response.status === 200) {
+                const blob = await response.blob();
+                const text = await blob.text();
+                if (text.split('\r\n').filter(function (line) { return line !== ''; }).length <= 1) {
+                    showStatus('There are no label rows to export yet.');
+                    return;
+                }
+
+                downloadBlob(blob, fileName);
+                hideStatus();
+                return;
+            }
+
+            // TODO [OrtoAreaServerExport]: the browser-built export below is the fallback for a GIS Web API that does not
+            // offer labelsexport yet (the relay answers 404). Remove it, with buildCsv and its helpers, once
+            // GET https://api.digiproject.uk/gis/ortoarea/labelsexport answers 401 (not 404) without a token.
+            if (response === null || response.status !== 404) {
+                showStatus(failureMessage('export', response === null ? 0 : response.status));
+                return;
+            }
 
             // The label read is repeated rather than reused: the export must carry every interpreter's
             // rows as they stand on the server, not as this session last saw them.

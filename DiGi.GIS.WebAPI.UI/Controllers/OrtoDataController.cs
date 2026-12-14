@@ -392,6 +392,60 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
         }
 
         /// <summary>
+        /// Relays the server-side label export of the page's area mode: the CSV of every interpreter's label rows of the area, built by the GIS Web API (<see cref="Constants.Default.OrtoAreaLabelsExportUri"/>), passed through byte for byte.
+        /// <para>Status-preserving like <see cref="GetAreaImageAsync"/>: the page tells a service that does not offer the export yet (404, before the GIS Web API is deployed) from a failure, and builds the file itself only in the first case.</para>
+        /// </summary>
+        /// <param name="x_1">The X coordinate of the first bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="y_1">The Y coordinate of the first bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="x_2">The X coordinate of the second bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="y_2">The Y coordinate of the second bounding-box corner (EPSG:2180), or null when the query carries none.</param>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the CSV file, 400 when a corner is missing or not a number, 401 without a session, 502 when a 200 carried no bytes, 503 when the service answered nothing at all, or the status the service answered with.</returns>
+        [HttpGet("area/export")]
+        public async Task<IActionResult> GetAreaExportAsync(double? x_1, double? y_1, double? x_2, double? y_2, CancellationToken cancellationToken = default)
+        {
+            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
+            if (string.IsNullOrWhiteSpace(tokenString))
+            {
+                return Unauthorized();
+            }
+
+            // Nullable bindings on purpose: the page exports the area it shows, so an absent corner is refused rather
+            // than relayed as "every area".
+            if (!x_1.HasValue || !y_1.HasValue || !x_2.HasValue || !y_2.HasValue)
+            {
+                return BadRequest();
+            }
+
+            HttpClient httpClient = httpClientFactory.CreateClient();
+
+            UrlBuilder urlBuilder = new(Constants.Default.OrtoAreaLabelsExportUri);
+            urlBuilder = urlBuilder.AddParameter("x_1", x_1.Value);
+            urlBuilder = urlBuilder.AddParameter("y_1", y_1.Value);
+            urlBuilder = urlBuilder.AddParameter("x_2", x_2.Value);
+            urlBuilder = urlBuilder.AddParameter("y_2", y_2.Value);
+
+            WebAPIBytesResponse? webAPIBytesResponse = await httpClient.ResponseBytesAsync(urlBuilder.ToString(), tokenString, cancellationToken);
+            if (webAPIBytesResponse is null)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (webAPIBytesResponse.StatusCode != StatusCodes.Status200OK)
+            {
+                return StatusCode(webAPIBytesResponse.StatusCode);
+            }
+
+            if (webAPIBytesResponse.Bytes is null || webAPIBytesResponse.Bytes.Length == 0)
+            {
+                // The export always carries its header row, so a 200 without bytes is a content fault of the relay.
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+
+            return File(webAPIBytesResponse.Bytes, "text/csv; charset=utf-8");
+        }
+
+        /// <summary>
         /// Relays the area read behind the page's area mode: the test area with its sampled cells, its drawn objects and the label rows of every interpreter, verbatim.
         /// </summary>
         /// <param name="x_1">The X coordinate of the first bounding-box corner (EPSG:2180), or null when the query carries none.</param>
