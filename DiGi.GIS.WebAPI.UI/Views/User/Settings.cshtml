@@ -1,0 +1,50 @@
+@{
+    // Rendered by UserController.Settings of DiGi.User.WebAPI.UI, which sends a visitor with no session to /login first.
+    ViewData["Title"] = "Settings";
+    ViewData["Description"] = "Change the settings of your DigiProject account on the gis.digiproject.uk platform.";
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+<div class="gis-panel">
+    <div class="gis-card gis-hero-card gis-card-narrow">
+        @* User line icon, from the same line-icon set as the sign-in page. *@
+        <div class="gis-hero-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+            </svg>
+        </div>
+        <h2 class="gis-title gis-title-hero">Settings</h2>
+        <p class="gis-hero-text">
+            Signed in as <strong id="gis-settings-email"></strong>. The name is shown in the Profile menu; leave a
+            field empty to clear it. The e-mail address and password are managed by the DigiProject team.
+        </p>
+
+        @* maxlength matches DiGi.User.WebAPI Constants.Default.UserNameMaxLength; the service enforces it. *@
+        <form id="gis-settings-form">
+            <label class="gis-field-label">First name
+                <input type="text" name="firstName" autocomplete="given-name" maxlength="100" />
+            </label>
+            <label class="gis-field-label">Last name
+                <input type="text" name="lastName" autocomplete="family-name" maxlength="100" />
+            </label>
+
+            <p id="gis-settings-status" role="status" aria-live="polite" hidden></p>
+
+            <button id="gis-settings-submit" type="submit" class="gis-button">Save</button>
+        </form>
+
+        <noscript>
+            <p class="text-danger">Changing settings needs JavaScript to be enabled.</p>
+        </noscript>
+
+        <a href="~/" class="back-button">&#8592; Return to Main Menu</a>
+    </div>
+</div>
+
+@section Scripts {
+    @* user.js is already loaded by the layout for the header control, so only the wiring is needed here. *@
+    <script>
+        digiUser.setupSettingsForm('gis-settings-form');
+    </script>
+}
