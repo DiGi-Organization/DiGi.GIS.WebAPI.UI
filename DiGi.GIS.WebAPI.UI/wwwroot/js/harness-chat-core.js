@@ -10,7 +10,15 @@
  *   GET  sessions/{id}?thinkingvisibility=  -> the transcript (a DiGi Conversation)
  *   DELETE sessions/{id}
  *   GET  sessions/{id}/export?mode=Messages|Full -> a DiGi ConversationExport, as a file download (Content-Disposition)
- *   POST sessions/{id}/messages { Text, ThinkingVisibility } -> text/event-stream, one JSON event per data line
+ *   POST sessions/{id}/messages { Text, ThinkingVisibility, ClientTools? } -> text/event-stream, one JSON event per data line
+ *   POST sessions/{id}/toolresults { ToolUseId, Content, IsError } -> 204 (the answer to a ClientToolCallEvent)
+ *
+ * Client tools: create(container, { clientTools: { definitions, run } }) declares tools that run in the page.
+ * definitions ({ name, description, input_schema }, the Anthropic tool format) go with every message; the host accepts
+ * them only when it implements IHarnessClientToolHost. On each ClientToolCallEvent the widget calls
+ * run(name, input) - one call at a time, in arrival order, since edits depend on order - and posts what it returns
+ * (a string as is, anything else as JSON) or, when it throws, the error message with IsError. The tool row shows the
+ * call running in the page, then ok or failed as for server tools.
  *
  * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
  * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
@@ -340,7 +348,12 @@
             title: 'Assistant',
             placeholder: 'Ask a question…',
             emptyText: 'Ask about the data. The assistant answers by calling the API and shows each call it makes.',
+            clientTools: null,
         }, options || {});
+
+        const clientTools = settings.clientTools && Array.isArray(settings.clientTools.definitions) && typeof settings.clientTools.run === 'function'
+            ? settings.clientTools
+            : null;
 
         const state = {
             configuration: null,
@@ -595,6 +608,13 @@
                     tools.appendChild(item);
                     view.toolCalls[id] = { item, metrics };
                     view.activeTool = label;
+                },
+                markClientTool(id) {
+                    const toolCall = view.toolCalls[id];
+                    if (toolCall) {
+                        toolCall.item.classList.add('harness-chat-tool-client');
+                        toolCall.metrics.textContent = 'in the page…';
+                    }
                 },
                 endTool(id, isError, durationMilliseconds, characters, truncated) {
                     const toolCall = view.toolCalls[id];
@@ -851,6 +871,9 @@
             }, 100);
 
             state.abortController = new AbortController();
+            const signal = state.abortController.signal;
+            let clientQueue = Promise.resolve();
+            let sessionId = null;
 
             try {
                 if (!state.sessionId) {
@@ -863,6 +886,8 @@
                     view.showError('The previous chat had expired; this message starts a new one.');
                     response = await postMessage(text);
                 }
+
+                sessionId = state.sessionId;
 
                 if (!response.ok || !response.body) {
                     view.showError(statusText(response.status));
@@ -888,6 +913,10 @@
                         case 'ToolCallStartedEvent':
                             view.endThinkingBlock();
                             view.startTool(event.ToolUseId, event.ToolName, event.InputJson);
+                            break;
+                        case 'ClientToolCallEvent':
+                            view.markClientTool(event.ToolUseId);
+                            clientQueue = clientQueue.then(() => runClientTool(sessionId, event, signal));
                             break;
                         case 'ToolCallCompletedEvent':
                             view.endTool(event.ToolUseId, !!event.IsError, event.DurationMilliseconds, event.Characters, !!event.Truncated);
@@ -991,11 +1020,63 @@
             }
         }
 
+        // Runs one client tool call and posts its answer; the queue in send() keeps the calls one at a time.
+        async function runClientTool(sessionId, event, signal) {
+            if (signal.aborted || !sessionId) {
+                return;
+            }
+
+            let content;
+            let isError = false;
+            if (!clientTools) {
+                content = 'This page offers no client tools.';
+                isError = true;
+            } else {
+                let input = {};
+                try {
+                    input = event.InputJson ? JSON.parse(event.InputJson) : {};
+                } catch (error) {
+                    input = {};
+                }
+
+                try {
+                    const result = await clientTools.run(event.ToolName, input);
+                    content = result === undefined ? null : result;
+                } catch (error) {
+                    content = error && error.message ? error.message : String(error);
+                    isError = true;
+                }
+            }
+
+            if (signal.aborted) {
+                return;
+            }
+
+            try {
+                const response = await request(`/sessions/${encodeURIComponent(sessionId)}/toolresults`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ToolUseId: event.ToolUseId, Content: content, IsError: isError }),
+                });
+
+                if (!response.ok) {
+                    console.warn(`Harness chat: the answer to ${event.ToolName} was not taken (HTTP ${response.status}).`);
+                }
+            } catch (error) {
+                console.warn('Harness chat: the answer to a client tool could not be sent.', error);
+            }
+        }
+
         function postMessage(text) {
+            const body = { Text: text, ThinkingVisibility: state.thinkingVisibility };
+            if (clientTools && clientTools.definitions.length > 0) {
+                body.ClientTools = clientTools.definitions;
+            }
+
             return request(`/sessions/${encodeURIComponent(state.sessionId)}/messages`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-                body: JSON.stringify({ Text: text, ThinkingVisibility: state.thinkingVisibility }),
+                body: JSON.stringify(body),
                 signal: state.abortController ? state.abortController.signal : undefined,
             });
         }
