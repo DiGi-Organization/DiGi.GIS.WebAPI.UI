@@ -321,6 +321,11 @@ namespace DiGi.GIS.WebAPI.UI.Constants
         public const string BuildingSolarRadiationSetUri = GISWebAPIUri + "/gis/buildingsolarradiation/setsolarradiation";
 
         /// <summary>
+        /// URI of the user Web API endpoint answering whether the signed-in account may write shared data (bearer token; off by default per account, DiGi-Organization/DiGi.User.WebAPI#8). It shares its host with the GIS Web API, so the read travels on <see cref="GISWebAPIUri"/>.
+        /// </summary>
+        public const string SharedDataWriterUri = GISWebAPIUri + "/user/shareddatawriter";
+
+        /// <summary>
         /// The upper bound, in metres, of the neighbour radius a solar radiation request may ask for; a larger one is refused with a 400.
         /// <para>Headroom above <see cref="SolarSurroundingRadius"/> for tall distant casters in low winter sun, which the measured buildings do not cover; 200 m cost up to twice the solve time for no measured gain (DiGi-Organization/DiGi.Solar#7, comment 5831808537).</para>
         /// </summary>

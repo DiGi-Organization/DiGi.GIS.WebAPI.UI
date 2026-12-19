@@ -2964,6 +2964,41 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[WebAPIResponse](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.WebAPIResponse 'DiGi\.GIS\.WebAPI\.UI\.Classes\.WebAPIResponse')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 The status and body the Web API answered with, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when it answered nothing at all\.
 
+<a name='DiGi.GIS.WebAPI.UI.Query.SharedDataWriterAsync(thisSystem.Net.Http.HttpClient,string,System.Threading.CancellationToken)'></a>
+
+## Query\.SharedDataWriterAsync\(this HttpClient, string, CancellationToken\) Method
+
+Reads whether the signed\-in visitor's account may write shared data \(the `user/shareddatawriter` route of the user Web API, which shares its host with this one\), so a result that account may not store is never sent to be stored\.
+
+Denies by default: no client, no token, a refusal (401 for an expired session), an answer that is not 200, a body that does not say true and a service that answers nothing at all each answer false - a failure of the route is treated as "may not write", which is the rule the route itself answers with. The value is read per request and never cached (DiGi.GIS.WebAPI.UI#104).
+
+```csharp
+public static System.Threading.Tasks.Task<bool> SharedDataWriterAsync(this System.Net.Http.HttpClient? httpClient, string? tokenString, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Query.SharedDataWriterAsync(thisSystem.Net.Http.HttpClient,string,System.Threading.CancellationToken).httpClient'></a>
+
+`httpClient` [System\.Net\.Http\.HttpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient 'System\.Net\.Http\.HttpClient')
+
+The HTTP client; the request is sent to [SharedDataWriterUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.SharedDataWriterUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.SharedDataWriterUri') as `Authorization: Bearer`\.
+
+<a name='DiGi.GIS.WebAPI.UI.Query.SharedDataWriterAsync(thisSystem.Net.Http.HttpClient,string,System.Threading.CancellationToken).tokenString'></a>
+
+`tokenString` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The visitor's bearer token \([UserTokenCookieName](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.UserTokenCookieName 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.UserTokenCookieName')\)\.
+
+<a name='DiGi.GIS.WebAPI.UI.Query.SharedDataWriterAsync(thisSystem.Net.Http.HttpClient,string,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+The [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken') to observe for cancellation requests\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+A task whose result is true only when the route answered that the account may write shared data\.
+
 <a name='DiGi.GIS.WebAPI.UI.Query.SolarIrradiationColor(double)'></a>
 
 ## Query\.SolarIrradiationColor\(double\) Method

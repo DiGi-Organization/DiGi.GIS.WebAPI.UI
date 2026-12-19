@@ -1258,64 +1258,70 @@ public class SolarRadiationViewModel
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → SolarRadiationViewModel
 ### Constructors
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool)'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_)'></a>
 
-## SolarRadiationViewModel\(double, string, string, List\<SolarSurfaceViewModel\>, string, Nullable\<DateTimeOffset\>, bool, bool\) Constructor
+## SolarRadiationViewModel\(double, string, string, List\<SolarSurfaceViewModel\>, string, Nullable\<DateTimeOffset\>, bool, bool, Nullable\<bool\>\) Constructor
 
 Initializes a new instance of the [SolarRadiationViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.SolarRadiationViewModel') class\.
 
 ```csharp
-public SolarRadiationViewModel(double radius, string? stationName, string? stationUrl, System.Collections.Generic.List<DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel> surfaces, string source, System.Nullable<System.DateTimeOffset> storedAt, bool saved, bool signedIn);
+public SolarRadiationViewModel(double radius, string? stationName, string? stationUrl, System.Collections.Generic.List<DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel> surfaces, string source, System.Nullable<System.DateTimeOffset> storedAt, bool saved, bool signedIn, System.Nullable<bool> sharedDataWriter=null);
 ```
 #### Parameters
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).radius'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).radius'></a>
 
 `radius` [System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')
 
 The neighbour radius the result was solved with, in m\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).stationName'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).stationName'></a>
 
 `stationName` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The name of the weather station, or null\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).stationUrl'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).stationUrl'></a>
 
 `stationUrl` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 The station page of the weather file, or null\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).surfaces'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).surfaces'></a>
 
 `surfaces` [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[SolarSurfaceViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.SolarSurfaceViewModel')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')
 
 The coloured surfaces\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).source'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).source'></a>
 
 `source` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
 
 Where the result came from: `Solved`, `Stored` or `Rebuilt` \([SolarRadiationSource](DiGi.GIS.WebAPI.UI.Enums.md#DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource 'DiGi\.GIS\.WebAPI\.UI\.Enums\.SolarRadiationSource')\)\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).storedAt'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).storedAt'></a>
 
 `storedAt` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.DateTimeOffset](https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset 'System\.DateTimeOffset')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 When a stored result was calculated, or null\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).saved'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).saved'></a>
 
 `saved` [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
 True when this request stored its result\.
 
-<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool).signedIn'></a>
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).signedIn'></a>
 
 `signedIn` [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
 True when the request carried a user token, so a result could be stored\.
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SolarRadiationViewModel(double,string,string,System.Collections.Generic.List_DiGi.GIS.WebAPI.UI.ViewModels.SolarSurfaceViewModel_,string,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).sharedDataWriter'></a>
+
+`sharedDataWriter` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+True when the route said the account may write shared data, false when it said it may not, null when it was not asked\.
 ### Properties
 
 <a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.Radius'></a>
@@ -1343,6 +1349,19 @@ public bool Saved { get; }
 
 #### Property Value
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SharedDataWriter'></a>
+
+## SolarRadiationViewModel\.SharedDataWriter Property
+
+Gets a value indicating whether the signed\-in account may write shared data: false when it may not, so no write request was sent; null when the route was not asked\.
+
+```csharp
+public System.Nullable<bool> SharedDataWriter { get; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.GIS.WebAPI.UI.ViewModels.SolarRadiationViewModel.SignedIn'></a>
 

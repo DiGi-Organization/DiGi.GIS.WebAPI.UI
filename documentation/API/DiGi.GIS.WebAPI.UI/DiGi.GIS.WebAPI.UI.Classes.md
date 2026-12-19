@@ -862,6 +862,19 @@ public bool Saved { get; internal set; }
 #### Property Value
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarJob.SharedDataWriter'></a>
+
+## SolarJob\.SharedDataWriter Property
+
+Gets a value indicating whether the signed\-in account may write shared data, as the route answered when the job was queued; false when it may not, so the storage step sends nothing; null for an anonymous request\.
+
+```csharp
+public System.Nullable<bool> SharedDataWriter { get; internal set; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
 <a name='DiGi.GIS.WebAPI.UI.Classes.SolarJob.SignedIn'></a>
 
 ## SolarJob\.SignedIn Property
@@ -1064,40 +1077,46 @@ public class SolarRadiationOrigin
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → SolarRadiationOrigin
 ### Constructors
 
-<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool)'></a>
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_)'></a>
 
-## SolarRadiationOrigin\(SolarRadiationSource, Nullable\<DateTimeOffset\>, bool, bool\) Constructor
+## SolarRadiationOrigin\(SolarRadiationSource, Nullable\<DateTimeOffset\>, bool, bool, Nullable\<bool\>\) Constructor
 
 Initializes a new instance of the [SolarRadiationOrigin](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin 'DiGi\.GIS\.WebAPI\.UI\.Classes\.SolarRadiationOrigin') class\.
 
 ```csharp
-public SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource solarRadiationSource, System.Nullable<System.DateTimeOffset> storedAt, bool saved, bool signedIn);
+public SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource solarRadiationSource, System.Nullable<System.DateTimeOffset> storedAt, bool saved, bool signedIn, System.Nullable<bool> sharedDataWriter=null);
 ```
 #### Parameters
 
-<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool).solarRadiationSource'></a>
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).solarRadiationSource'></a>
 
 `solarRadiationSource` [SolarRadiationSource](DiGi.GIS.WebAPI.UI.Enums.md#DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource 'DiGi\.GIS\.WebAPI\.UI\.Enums\.SolarRadiationSource')
 
 Where the radiation came from\.
 
-<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool).storedAt'></a>
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).storedAt'></a>
 
 `storedAt` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.DateTimeOffset](https://learn.microsoft.com/en-us/dotnet/api/system.datetimeoffset 'System\.DateTimeOffset')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 When the stored result was calculated; null for a fresh solve\.
 
-<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool).saved'></a>
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).saved'></a>
 
 `saved` [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
 True when this request stored its result\.
 
-<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool).signedIn'></a>
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).signedIn'></a>
 
 `signedIn` [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
 
 True when the request carried a user token, so a result could be stored\.
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SolarRadiationOrigin(DiGi.GIS.WebAPI.UI.Enums.SolarRadiationSource,System.Nullable_System.DateTimeOffset_,bool,bool,System.Nullable_bool_).sharedDataWriter'></a>
+
+`sharedDataWriter` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+True when the route said the account may write shared data, false when it said it may not, null when it was not asked \(an anonymous request, or a result loaded rather than stored\)\.
 ### Properties
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.Saved'></a>
@@ -1112,6 +1131,19 @@ public bool Saved { get; }
 
 #### Property Value
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SharedDataWriter'></a>
+
+## SolarRadiationOrigin\.SharedDataWriter Property
+
+Gets a value indicating whether the signed\-in account may write shared data: false when it may not, so no write request was sent; null when the route was not asked\.
+
+```csharp
+public System.Nullable<bool> SharedDataWriter { get; }
+```
+
+#### Property Value
+[System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.SolarRadiationOrigin.SignedIn'></a>
 

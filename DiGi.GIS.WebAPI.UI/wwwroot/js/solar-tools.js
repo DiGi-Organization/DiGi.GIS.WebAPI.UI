@@ -164,16 +164,27 @@ function formatMeters(value) {
 
 // Where a view came from (DiGi.GIS.WebAPI.UI#73): a stored result, one rebuilt from stored shading for this weather,
 // or a fresh calculation - saved for a signed-in visitor, offered a sign-in otherwise, or reported as not saved.
+// An account that may not write shared data never sends its result to be stored, and this is the one place on the
+// site that says so (DiGi.GIS.WebAPI.UI#104): a fact about where the result went, not an error about the result.
 function originText(view) {
     const source = view?.source ?? view?.Source;
     const storedAt = view?.storedAt ?? view?.StoredAt;
     const saved = view?.saved ?? view?.Saved;
     const signedIn = view?.signedIn ?? view?.SignedIn;
+    const sharedDataWriter = view?.sharedDataWriter ?? view?.SharedDataWriter;
     const calculatedOn = storedAt ? ` (calculated ${String(storedAt).slice(0, 10)})` : '';
 
     if (source === 'Stored') {
         return `Loaded stored result${calculatedOn}`;
     }
+
+    // Null means the route was not asked (anonymous, or nothing was to be stored), so the wording below is unchanged.
+    if (sharedDataWriter === false) {
+        const station = view?.stationName ?? view?.StationName ?? 'this weather';
+        const prefix = source === 'Rebuilt' ? `Recalculated from stored shading for ${station} — ` : '';
+        return `${prefix}this account may not write shared data, so the result is not stored in the shared table`;
+    }
+
     if (source === 'Rebuilt') {
         const station = view?.stationName ?? view?.StationName ?? 'this weather';
         return saved ? `Recalculated from stored shading for ${station} and saved` : `Recalculated from stored shading for ${station}`;

@@ -1070,6 +1070,19 @@ public const int RepresentativeSampleCount = 200;
 #### Field Value
 [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
 
+<a name='DiGi.GIS.WebAPI.UI.Constants.Default.SharedDataWriterUri'></a>
+
+## Default\.SharedDataWriterUri Field
+
+URI of the user Web API endpoint answering whether the signed\-in account may write shared data \(bearer token; off by default per account, DiGi\-Organization/DiGi\.User\.WebAPI\#8\)\. It shares its host with the GIS Web API, so the read travels on [GISWebAPIUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISWebAPIUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISWebAPIUri')\.
+
+```csharp
+public const string SharedDataWriterUri = "https://api.digiproject.uk/user/shareddatawriter";
+```
+
+#### Field Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
 <a name='DiGi.GIS.WebAPI.UI.Constants.Default.SolarCasterTriangleCountMax'></a>
 
 ## Default\.SolarCasterTriangleCountMax Field

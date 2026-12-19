@@ -65,7 +65,7 @@ namespace DiGi.GIS.WebAPI.UI
                 return null;
             }
 
-            return new ViewModels.SolarRadiationViewModel(radius, stationName, stationUrl, solarSurfaceViewModels, (solarRadiationOrigin?.SolarRadiationSource ?? Enums.SolarRadiationSource.Solved).ToString(), solarRadiationOrigin?.StoredAt, solarRadiationOrigin?.Saved ?? false, solarRadiationOrigin?.SignedIn ?? false);
+            return new ViewModels.SolarRadiationViewModel(radius, stationName, stationUrl, solarSurfaceViewModels, (solarRadiationOrigin?.SolarRadiationSource ?? Enums.SolarRadiationSource.Solved).ToString(), solarRadiationOrigin?.StoredAt, solarRadiationOrigin?.Saved ?? false, solarRadiationOrigin?.SignedIn ?? false, solarRadiationOrigin?.SharedDataWriter);
         }
     }
 }

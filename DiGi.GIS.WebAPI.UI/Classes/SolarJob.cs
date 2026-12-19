@@ -63,6 +63,9 @@ namespace DiGi.GIS.WebAPI.UI.Classes
         /// <summary> Gets a value indicating whether the calculated result was stored; false until the storage step has run, and always false for an anonymous request. </summary>
         public bool Saved { get; internal set; }
 
+        /// <summary> Gets a value indicating whether the signed-in account may write shared data, as the route answered when the job was queued; false when it may not, so the storage step sends nothing; null for an anonymous request. </summary>
+        public bool? SharedDataWriter { get; internal set; }
+
         /// <summary> Gets a value indicating whether the request carried a user token, so the result was to be stored. </summary>
         public bool SignedIn { get; }
 

@@ -120,6 +120,12 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                 return QueueFull();
             }
 
+            // Asked once for this request, before the job exists: an account that may not write shared data gets no
+            // write request at all, and the view says so (DiGi.GIS.WebAPI.UI#104). Read per request, with no cache,
+            // and only where there is a token to read it for - an anonymous request asks nothing.
+            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
+            bool? sharedDataWriter = tokenString is null ? null : await httpClientFactory.CreateClient().SharedDataWriterAsync(tokenString, cancellationToken);
+
             // A stored result is answered at once, 200 with its view, and no job is queued.
             return await PrepareAsync(id, countyId, radius_Value, true, (buildingModel, surfaceSolarRadiationResults, ePWFile, center, solarRadiationOrigin) =>
             {
@@ -135,16 +141,17 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                     return Create.SurfaceSolarRadiationResults(surfaceSolarRadiations);
                 };
 
-                string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
                 Func<CancellationToken, Task<bool>>? storage = null;
                 if (tokenString is not null && countyId is not null && ePWFileId is not null)
                 {
                     int countyId_Value = countyId.Value;
                     int ePWFileId_Value = ePWFileId.Value;
-                    storage = token => StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId_Value, radius_Value, ePWFileId_Value, surfaceSolarRadiations), tokenString, id, token);
+                    storage = token => StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId_Value, radius_Value, ePWFileId_Value, surfaceSolarRadiations), tokenString, sharedDataWriter is true, id, token);
                 }
 
                 SolarJob solarJob = new(Guid.NewGuid(), id, countyId, radius_Value, normals.Count, buildingModel, StationName(ePWFile), StationUrl(center), calculation, storage);
+                solarJob.SharedDataWriter = sharedDataWriter;
+
                 if (!solarJobQueue.TryEnqueue(solarJob))
                 {
                     return Task.FromResult<IActionResult>(QueueFull());
@@ -204,7 +211,7 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                 return actionResult ?? JobNotFound(jobId);
             }
 
-            return ViewResult(buildingModel, surfaceSolarRadiationResults, solarJob.CountyId, solarJob.Radius, solarJob.StationName, solarJob.StationUrl, new SolarRadiationOrigin(SolarRadiationSource.Solved, null, solarJob.Saved, solarJob.SignedIn));
+            return ViewResult(buildingModel, surfaceSolarRadiationResults, solarJob.CountyId, solarJob.Radius, solarJob.StationName, solarJob.StationUrl, new SolarRadiationOrigin(SolarRadiationSource.Solved, null, solarJob.Saved, solarJob.SignedIn, solarJob.SharedDataWriter));
         }
 
         /// <summary>
@@ -546,21 +553,30 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                 return null;
             }
 
-            bool saved = tokenString is not null && await StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId.Value, radius, ePWFileId.Value, surfaceSolarRadiations), tokenString, id, cancellationToken);
+            bool? sharedDataWriter = tokenString is null ? null : await httpClientFactory.CreateClient().SharedDataWriterAsync(tokenString, cancellationToken);
+            bool saved = tokenString is not null && await StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId.Value, radius, ePWFileId.Value, surfaceSolarRadiations), tokenString, sharedDataWriter is true, id, cancellationToken);
 
             logger.LogInformation("Solar radiation for building {Id} (county {CountyId}): rebuilt the stored result of {StoredAt} for weather {WeatherSourceId} (stored for {WeatherSourceIdStored}) - radius {Radius} m, {ResultCount} results, no solve, {Saved}, total {Elapsed} ms.", id, countyId, buildingSolarRadiationResult.CreatedAt, weatherSourceId, buildingSolarRadiationResult.WeatherSourceId, radius, surfaceSolarRadiationResults_Rebuilt.Count, saved ? "stored" : "not stored", stopwatch.ElapsedMilliseconds);
 
-            return respondStored(buildingModel, surfaceSolarRadiationResults_Rebuilt, ePWFile, center, new SolarRadiationOrigin(SolarRadiationSource.Rebuilt, buildingSolarRadiationResult.CreatedAt, saved, tokenString is not null));
+            return respondStored(buildingModel, surfaceSolarRadiationResults_Rebuilt, ePWFile, center, new SolarRadiationOrigin(SolarRadiationSource.Rebuilt, buildingSolarRadiationResult.CreatedAt, saved, tokenString is not null, sharedDataWriter));
         }
 
         // Stores a result on behalf of the visitor whose token is given, answering whether it was stored. A refusal (401
-        // for an expired session, 400 for a disabled flag or a refused body, 404 for a reference in no county part) or a
-        // failure is logged with its status and never fails the visitor's response; the token is never logged.
-        private async Task<bool> StoreAsync(GIS.Classes.BuildingSolarRadiationResult? buildingSolarRadiationResult, string tokenString, long id, CancellationToken cancellationToken)
+        // for an expired session, 400 for a disabled flag, an account that may not write shared data or a refused body,
+        // 404 for a reference in no county part) or a failure is logged with its status and never fails the visitor's
+        // response; the token is never logged. An account that may not write shared data is not sent at all: no request,
+        // and an expected answer logged as information rather than as a warning (DiGi.GIS.WebAPI.UI#104).
+        private async Task<bool> StoreAsync(GIS.Classes.BuildingSolarRadiationResult? buildingSolarRadiationResult, string tokenString, bool sharedDataWriter, long id, CancellationToken cancellationToken)
         {
             if (buildingSolarRadiationResult is null)
             {
                 logger.LogWarning("Solar radiation for building {Id}: the result cannot be stored - the model carries no reference, or a surface has no shading factor for some sun-up hour.", id);
+                return false;
+            }
+
+            if (!sharedDataWriter)
+            {
+                logger.LogInformation("Solar radiation for building {Id}: the result was not sent to be stored - this account may not write shared data.", id);
                 return false;
             }
 
@@ -621,9 +637,16 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                 }
 
                 string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
-                bool saved = tokenString is not null && countyId is not null && ePWFileId is not null && await StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId.Value, radius_Value, ePWFileId.Value, surfaceSolarRadiations), tokenString, id, cancellationToken);
 
-                return respond(buildingModel, surfaceSolarRadiationResults, radius_Value, ePWFile, center, new SolarRadiationOrigin(SolarRadiationSource.Solved, null, saved, tokenString is not null));
+                // Asked only when this request will store, so a result that is not stored for another reason costs
+                // no read either (DiGi.GIS.WebAPI.UI#104).
+                bool? sharedDataWriter = tokenString is not null && countyId is not null && ePWFileId is not null
+                    ? await httpClientFactory.CreateClient().SharedDataWriterAsync(tokenString, cancellationToken)
+                    : null;
+
+                bool saved = tokenString is not null && countyId is not null && ePWFileId is not null && await StoreAsync(buildingModel.BuildingSolarRadiationResult(countyId.Value, radius_Value, ePWFileId.Value, surfaceSolarRadiations), tokenString, sharedDataWriter is true, id, cancellationToken);
+
+                return respond(buildingModel, surfaceSolarRadiationResults, radius_Value, ePWFile, center, new SolarRadiationOrigin(SolarRadiationSource.Solved, null, saved, tokenString is not null, sharedDataWriter));
             }, cancellationToken);
         }
     }

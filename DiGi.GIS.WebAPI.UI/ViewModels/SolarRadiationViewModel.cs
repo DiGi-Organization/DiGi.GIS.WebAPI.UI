@@ -19,6 +19,7 @@ namespace DiGi.GIS.WebAPI.UI.ViewModels
         /// <param name="storedAt">When a stored result was calculated, or null.</param>
         /// <param name="saved">True when this request stored its result.</param>
         /// <param name="signedIn">True when the request carried a user token, so a result could be stored.</param>
+        /// <param name="sharedDataWriter">True when the route said the account may write shared data, false when it said it may not, null when it was not asked.</param>
         public SolarRadiationViewModel(
             double radius,
             string? stationName,
@@ -27,7 +28,8 @@ namespace DiGi.GIS.WebAPI.UI.ViewModels
             string source,
             DateTimeOffset? storedAt,
             bool saved,
-            bool signedIn)
+            bool signedIn,
+            bool? sharedDataWriter = null)
         {
             Radius = radius;
             StationName = stationName;
@@ -37,6 +39,7 @@ namespace DiGi.GIS.WebAPI.UI.ViewModels
             StoredAt = storedAt;
             Saved = saved;
             SignedIn = signedIn;
+            SharedDataWriter = sharedDataWriter;
         }
 
         /// <summary>
@@ -53,6 +56,11 @@ namespace DiGi.GIS.WebAPI.UI.ViewModels
         /// Gets a value indicating whether the request carried a user token.
         /// </summary>
         public bool SignedIn { get; }
+
+        /// <summary>
+        /// Gets a value indicating whether the signed-in account may write shared data: false when it may not, so no write request was sent; null when the route was not asked.
+        /// </summary>
+        public bool? SharedDataWriter { get; }
 
         /// <summary>
         /// Gets where the result came from: <c>Solved</c>, <c>Stored</c> or <c>Rebuilt</c>.
