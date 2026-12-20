@@ -62,5 +62,6 @@
       "MaxTokens": 8000,
       "Enabled": false
     }
-  ]
+  ],
+  "UserProviders": []
 }
