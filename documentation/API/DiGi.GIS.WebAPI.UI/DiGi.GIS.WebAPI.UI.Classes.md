@@ -211,12 +211,12 @@ The user is the email of the session behind the `digi_user_token` cookie, checke
 The tools see a filtered copy of [GISSwaggerUri](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.GISSwaggerUri 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.GISSwaggerUri'): `/gis/` paths only, every GET, and only the POST endpoints listed in [HarnessGISFileName](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessGISFileName 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessGISFileName') (read-only queries). The document is fetched on first use and refreshed after [HarnessSwaggerRefreshMinutes](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.HarnessSwaggerRefreshMinutes 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.HarnessSwaggerRefreshMinutes'); a failed refresh keeps the previous copy.
 
 ```csharp
-public sealed class GISHarnessHost : DiGi.Harness.WebAPI.Interfaces.IHarnessHost, DiGi.Harness.WebAPI.Interfaces.IHarnessWebAPIObject, DiGi.Core.Interfaces.IObject, System.IDisposable
+public sealed class GISHarnessHost : DiGi.Harness.WebAPI.Interfaces.IHarnessHost, DiGi.Harness.WebAPI.Interfaces.IHarnessWebAPIObject, DiGi.Core.Interfaces.IObject, DiGi.Harness.WebAPI.Interfaces.IHarnessModelHost, System.IDisposable
 ```
 
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → GISHarnessHost
 
-Implements [DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessHost](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnesshost 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessHost'), [DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessWebAPIObject](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnesswebapiobject 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessWebAPIObject'), [DiGi\.Core\.Interfaces\.IObject](https://learn.microsoft.com/en-us/dotnet/api/digi.core.interfaces.iobject 'DiGi\.Core\.Interfaces\.IObject'), [System\.IDisposable](https://learn.microsoft.com/en-us/dotnet/api/system.idisposable 'System\.IDisposable')
+Implements [DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessHost](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnesshost 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessHost'), [DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessWebAPIObject](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnesswebapiobject 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessWebAPIObject'), [DiGi\.Core\.Interfaces\.IObject](https://learn.microsoft.com/en-us/dotnet/api/digi.core.interfaces.iobject 'DiGi\.Core\.Interfaces\.IObject'), [DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessModelHost](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnessmodelhost 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessModelHost'), [System\.IDisposable](https://learn.microsoft.com/en-us/dotnet/api/system.idisposable 'System\.IDisposable')
 ### Constructors
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.GISHarnessHost.GISHarnessHost(System.Net.Http.IHttpClientFactory,System.TimeProvider)'></a>
@@ -241,6 +241,22 @@ The factory of the HTTP clients used for the user check, the swagger and the too
 `timeProvider` [System\.TimeProvider](https://learn.microsoft.com/en-us/dotnet/api/system.timeprovider 'System\.TimeProvider')
 
 The clock deciding when the swagger is refreshed\.
+### Properties
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.GISHarnessHost.UserWebAPIUri'></a>
+
+## GISHarnessHost\.UserWebAPIUri Property
+
+Gets the address of the user web API, which holds the users' own AI models; with it the chat endpoints serve the routes about them\.
+
+```csharp
+public System.Uri UserWebAPIUri { get; }
+```
+
+Implements [UserWebAPIUri](https://learn.microsoft.com/en-us/dotnet/api/digi.harness.webapi.interfaces.iharnessmodelhost.userwebapiuri 'DiGi\.Harness\.WebAPI\.Interfaces\.IHarnessModelHost\.UserWebAPIUri')
+
+#### Property Value
+[System\.Uri](https://learn.microsoft.com/en-us/dotnet/api/system.uri 'System\.Uri')
 ### Methods
 
 <a name='DiGi.GIS.WebAPI.UI.Classes.GISHarnessHost.Dispose()'></a>

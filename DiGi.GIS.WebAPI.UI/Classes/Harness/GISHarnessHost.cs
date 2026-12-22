@@ -20,7 +20,7 @@ namespace DiGi.GIS.WebAPI.UI.Classes
     /// <para>The user is the email of the session behind the <c>digi_user_token</c> cookie, checked on every request against <see cref="User.WebAPI.UI.Constants.Default.UserSessionUri"/>, so a cookie the user service no longer accepts gets no chat. The tools call <see cref="Constants.Default.GISWebAPIUri"/> with that same token, so the assistant can read only what the user could read.</para>
     /// <para>The tools see a filtered copy of <see cref="Constants.Default.GISSwaggerUri"/>: <c>/gis/</c> paths only, every GET, and only the POST endpoints listed in <see cref="Constants.Default.HarnessGISFileName"/> (read-only queries). The document is fetched on first use and refreshed after <see cref="Constants.Default.HarnessSwaggerRefreshMinutes"/>; a failed refresh keeps the previous copy.</para>
     /// </summary>
-    public sealed class GISHarnessHost : IHarnessHost, IDisposable
+    public sealed class GISHarnessHost : IHarnessHost, IHarnessModelHost, IDisposable
     {
         private readonly IHttpClientFactory httpClientFactory;
         private readonly TimeProvider timeProvider;
@@ -38,6 +38,11 @@ namespace DiGi.GIS.WebAPI.UI.Classes
             this.httpClientFactory = httpClientFactory;
             this.timeProvider = timeProvider;
         }
+
+        /// <summary>
+        /// Gets the address of the user web API, which holds the users' own AI models; with it the chat endpoints serve the routes about them.
+        /// </summary>
+        public Uri UserWebAPIUri { get; } = new(User.WebAPI.UI.Constants.Default.UserWebAPIUri);
 
         /// <summary>
         /// Releases the lock guarding the swagger refresh; called by the service provider when the host shuts down.
