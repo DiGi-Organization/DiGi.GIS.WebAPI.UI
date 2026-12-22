@@ -71,6 +71,8 @@
                items mirror the main menu (Views/Home/Start.cshtml), including Communication, the
                3D Viewer and the Typology entries. *@
             <nav class="gis-nav">
+                @* The node bell, left of Profile (DiGi.User.WebAPI.UI, D62). It renders nothing without a session. *@
+                @await Html.PartialAsync("_NodeBell")
                 @* Session control. Both forms are rendered and one of them hidden, so signing out swaps which
                    is visible rather than building markup in script. It wears the hamburger's own classes - only
                    the width differs - so the two controls cannot drift apart. *@
