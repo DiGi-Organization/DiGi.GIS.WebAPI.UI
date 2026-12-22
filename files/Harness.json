@@ -4,7 +4,6 @@
   "MaxToolIterations": 30,
   "MaxToolResultCharacters": 20000,
   "RequestTimeoutSeconds": 300,
-  "AllowedUserIds": [],
   "Providers": [
     {
       "Name": "anthropic",

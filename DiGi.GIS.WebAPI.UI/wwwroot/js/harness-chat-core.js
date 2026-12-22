@@ -788,7 +788,7 @@
             });
 
             if (!response.ok) {
-                throw new Error(statusText(response.status));
+                throw new Error(await refusalText(response));
             }
 
             const session = await response.json();
@@ -828,6 +828,20 @@
             }
 
             renderTranscript(conversation);
+        }
+
+        // The server says why it refused (a limit, a removed model, no access); the status alone does not.
+        async function refusalText(response) {
+            try {
+                const refusal = await response.json();
+                if (refusal && typeof refusal.Message === 'string' && refusal.Message) {
+                    return refusal.Message;
+                }
+            } catch (error) {
+                // No JSON body.
+            }
+
+            return statusText(response.status);
         }
 
         function statusText(statusCode) {
@@ -900,7 +914,7 @@
                 sessionId = state.sessionId;
 
                 if (!response.ok || !response.body) {
-                    view.showError(statusText(response.status));
+                    view.showError(await refusalText(response));
                     return;
                 }
 
