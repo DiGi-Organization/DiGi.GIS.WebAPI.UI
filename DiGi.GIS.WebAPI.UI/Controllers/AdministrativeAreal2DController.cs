@@ -265,6 +265,7 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
 
         /// <summary>
         /// Retrieves an administrative areal 2D item by its specified code.
+        /// <para>Answers the same page as <see cref="GetAdministrativeAreal2DReferencesByCodeAsync"/>, except that an unknown code is a 204 No Content response rather than a 404.</para>
         /// </summary>
         /// <param name="code">The code of the item to retrieve.</param>
         /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
@@ -277,18 +278,9 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
                 return BadRequest();
             }
 
-            HttpClient httpClient = httpClientFactory.CreateClient();
+            IActionResult actionResult = await GetAdministrativeAreal2DReferencesByCodeAsync(code, cancellationToken);
 
-            UrlBuilder urlBuilder = new($"{Constants.Default.GISWebAPIUri}/gis/administrativeareal2D/itembycode");
-            urlBuilder = urlBuilder.AddParameter("code", code);
-
-            AdministrativeAreal2D? administrativeAreal2D = await httpClient.ItemAsync<AdministrativeAreal2D>(urlBuilder.ToString(), cancellationToken);
-            if (administrativeAreal2D is null)
-            {
-                return NoContent();
-            }
-
-            return View("AdministrativeAreal2DView", administrativeAreal2D);
+            return actionResult is NotFoundResult ? NoContent() : actionResult;
         }
 
         /// <summary>

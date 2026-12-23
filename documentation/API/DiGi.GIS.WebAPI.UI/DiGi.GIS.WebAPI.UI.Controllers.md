@@ -246,6 +246,8 @@ A task that represents the asynchronous operation\. The task result contains an 
 
 Retrieves an administrative areal 2D item by its specified code\.
 
+Answers the same page as [GetAdministrativeAreal2DReferencesByCodeAsync\(string, CancellationToken\)](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.AdministrativeAreal2DController.GetAdministrativeAreal2DReferencesByCodeAsync(string,System.Threading.CancellationToken) 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.AdministrativeAreal2DController\.GetAdministrativeAreal2DReferencesByCodeAsync\(string, System\.Threading\.CancellationToken\)'), except that an unknown code is a 204 No Content response rather than a 404.
+
 ```csharp
 public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetItemByCodeAsync(string code, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
