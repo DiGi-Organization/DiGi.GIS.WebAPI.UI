@@ -20,6 +20,10 @@
 		     Matrix.GetInversed (transform inversion, polynomial fitting) throws FileNotFoundException without it. -->
 		<PackageReference Include="MathNet.Numerics" Version="5.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
+		<!-- Microsoft.Bcl.AsyncInterfaces is a NuGet dependency of DiGi.GIS.IO (netstandard2.0), reached through the DiGi.GIS.PostgreSQL
+		     HintPath below. DiGi.Core's ReferenceManager reflects over DiGi.GIS.IO when a request parses a reference text; without this
+		     assembly the public methods of DiGi.GIS.IO.Query cannot be read and the scan silently skips the whole class. -->
+		<PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
 		<PackageReference Include="NetTopologySuite" Version="2.6.0" />
 		<!-- Npgsql and ProjNET4GeoAPI are NuGet dependencies of DiGi.GIS.PostgreSQL (referenced via HintPath), so they must be re-added here to reach the application output. -->
 		<PackageReference Include="Npgsql" Version="10.0.2" />
