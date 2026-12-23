@@ -139,10 +139,28 @@
         // Copied from the opener, the panel's open flag would pop the panel open on the next page of this window.
         writeOpen(false);
 
+        // This page has no site header, so nothing else offers the way back in once the session is over (user.js).
+        document.addEventListener('digi:signed-out', () => {
+            if (!notice) {
+                return;
+            }
+
+            showNotice('Your session has ended. ');
+            const link = document.createElement('a');
+            link.href = `${appBaseUrl}/login?returnUrl=${encodeURIComponent(assistantPath)}`;
+            link.textContent = 'Log in';
+            notice.appendChild(link);
+        });
+
         const chat = createChat(container);
         chat.loadConfiguration().then(configuration => {
             if (!configuration || !configuration.Enabled) {
                 container.hidden = true;
+                if (notice && !notice.hidden) {
+                    // The session is over: that notice says what to do.
+                    return;
+                }
+
                 showNotice(configuration
                     ? 'The GIS Assistant is not available for this account.'
                     : 'The GIS Assistant could not be loaded. Reload the page to try again.');

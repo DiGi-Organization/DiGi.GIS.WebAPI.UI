@@ -30,6 +30,10 @@
  * A model chosen before the first message is kept in sessionStorage until its chat starts, also on the next page. When
  * a stored chat cannot be read, no model is named and nothing is sent until it can.
  *
+ * Layout: the header holds the title and the actions (New chat, Export); the message box holds the text and, under it, a
+ * bar with Thinking, Model and Send/Stop; the line saying where the answers come from is below the box. Buttons are an
+ * icon (harness-chat-icon) and a text (harness-chat-button-text) that stays their name when a host hides it visually.
+ *
  * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
  * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
  * http(s) addresses do, and the tooltip shows the full address.
@@ -167,6 +171,39 @@
         }
 
         return result;
+    }
+
+    // The line icons of the buttons, on a 24 x 24 grid.
+    const ICONS = {
+        New: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
+        Export: ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', 'm7 10 5 5 5-5', 'M12 15V3'],
+        Send: ['M12 19V5', 'm5 12 7-7 7 7'],
+        Stop: ['M7 7h10v10H7Z'],
+    };
+
+    // Shows an icon and a text on a button; the text is its accessible name.
+    function setButton(button, paths, text) {
+        const namespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(namespace, 'svg');
+        svg.setAttribute('class', 'harness-chat-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '16');
+        svg.setAttribute('height', '16');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        paths.forEach(x => {
+            const path = document.createElementNS(namespace, 'path');
+            path.setAttribute('d', x);
+            svg.appendChild(path);
+        });
+
+        button.textContent = '';
+        button.appendChild(svg);
+        button.appendChild(element('span', 'harness-chat-button-text', text));
     }
 
     function formatSeconds(milliseconds) {
@@ -501,15 +538,15 @@
 
         const header = element('div', 'harness-chat-header');
         const title = element('div', 'harness-chat-title', settings.title);
-        const controls = element('div', 'harness-chat-controls');
+        const actions = element('div', 'harness-chat-actions');
 
-        const providerLabel = element('label', 'harness-chat-field');
+        const providerLabel = element('label', 'harness-chat-field harness-chat-field-model');
         providerLabel.appendChild(element('span', 'harness-chat-field-label', 'Model'));
         const providerSelect = element('select', 'harness-chat-select');
         providerSelect.setAttribute('aria-label', 'Model');
         providerLabel.appendChild(providerSelect);
 
-        const visibilityLabel = element('label', 'harness-chat-field');
+        const visibilityLabel = element('label', 'harness-chat-field harness-chat-field-thinking');
         visibilityLabel.appendChild(element('span', 'harness-chat-field-label', 'Thinking'));
         const visibilitySelect = element('select', 'harness-chat-select');
         visibilitySelect.setAttribute('aria-label', 'Thinking visibility');
@@ -521,26 +558,26 @@
         visibilitySelect.value = state.thinkingVisibility;
         visibilityLabel.appendChild(visibilitySelect);
 
-        const newButton = element('button', 'harness-chat-new', 'New chat');
+        const newButton = element('button', 'harness-chat-new');
         newButton.type = 'button';
+        newButton.title = 'New chat';
+        setButton(newButton, ICONS.New, 'New chat');
 
-        const exportButton = element('button', 'harness-chat-export', 'Export');
+        const exportButton = element('button', 'harness-chat-export');
         exportButton.type = 'button';
+        setButton(exportButton, ICONS.Export, 'Export');
         exportButton.title = 'Export this chat to a JSON file';
         exportButton.disabled = true;
 
-        controls.appendChild(providerLabel);
-        controls.appendChild(visibilityLabel);
-        controls.appendChild(newButton);
-        controls.appendChild(exportButton);
+        actions.appendChild(newButton);
+        actions.appendChild(exportButton);
         header.appendChild(title);
-        header.appendChild(controls);
+        header.appendChild(actions);
 
         // Always says which company gets the conversation.
         const destination = element('div', 'harness-chat-destination');
         destination.setAttribute('aria-live', 'polite');
         destination.hidden = true;
-        header.appendChild(destination);
 
         const log = element('div', 'harness-chat-log');
         log.setAttribute('role', 'log');
@@ -555,10 +592,16 @@
         input.placeholder = settings.placeholder;
         input.setAttribute('aria-label', 'Message');
         input.maxLength = 8000;
-        const sendButton = element('button', 'harness-chat-send', 'Send');
+        const sendButton = element('button', 'harness-chat-send');
         sendButton.type = 'submit';
+        sendButton.title = 'Send';
+        setButton(sendButton, ICONS.Send, 'Send');
+        const bar = element('div', 'harness-chat-composer-bar');
+        bar.appendChild(visibilityLabel);
+        bar.appendChild(providerLabel);
+        bar.appendChild(sendButton);
         form.appendChild(input);
-        form.appendChild(sendButton);
+        form.appendChild(bar);
 
         // Export dialog: the mode is asked every time and always starts on 'Messages only'.
         const exportDialog = element('dialog', 'harness-chat-export-dialog');
@@ -603,6 +646,7 @@
         container.appendChild(log);
         container.appendChild(status);
         container.appendChild(form);
+        container.appendChild(destination);
         container.appendChild(exportDialog);
 
         function setStatus(text, isError) {
@@ -627,7 +671,8 @@
 
         function setRunning(running) {
             state.running = running;
-            sendButton.textContent = running ? 'Stop' : 'Send';
+            sendButton.title = running ? 'Stop' : 'Send';
+            setButton(sendButton, running ? ICONS.Stop : ICONS.Send, sendButton.title);
             sendButton.classList.toggle('harness-chat-stop', running);
             input.disabled = running;
             providerSelect.disabled = running;

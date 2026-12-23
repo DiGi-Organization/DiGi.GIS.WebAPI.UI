@@ -3289,7 +3289,7 @@ body.ortodata-epoch-open {
     flex-direction: column;
     background: var(--bg-card);
     border: 1px solid var(--border-color-card);
-    border-radius: 8px;
+    border-radius: 12px;
     box-shadow: var(--shadow-default);
     font-family: var(--font-sans);
     color: var(--text-dark);
@@ -3300,43 +3300,75 @@ body.ortodata-epoch-open {
         display: none;
     }
 
-/* Open in a new window, then close (#90): one row in the panel's top-right corner, over the header's padding. */
-.gis-harness-actions {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    z-index: 1;
-    display: flex;
-    gap: 4px;
+/* The panel and the page share one header row: every control in it is centred on --harness-header-height. */
+.gis-harness-panel,
+.gis-harness-page {
+    --harness-header-height: 48px;
+    --harness-button-size: 30px;
+    /* The conversation, the message box and the line under it are one column, centred in a wide window. */
+    --harness-column: 760px;
+    --harness-gutter: 16px;
 }
 
+/* Open in a new window, then close (#90): the right end of the header row, over the room .harness-chat-header leaves. */
+.gis-harness-actions {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    z-index: 1;
+    height: var(--harness-header-height);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* The quiet buttons of the header row. */
 .gis-harness-popout,
-.gis-harness-close {
-    width: 28px;
-    height: 28px;
+.gis-harness-close,
+.harness-chat-new,
+.harness-chat-export {
+    flex: 0 0 auto;
+    min-width: var(--harness-button-size);
+    height: var(--harness-button-size);
+    box-sizing: border-box;
     padding: 0;
     border: none;
+    border-radius: 6px;
     background: transparent;
     color: var(--text-muted);
-    font-size: 1.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
     line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
-    border-radius: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
+    transition: background-color 0.15s, color 0.15s;
 }
 
     .gis-harness-popout:hover,
-    .gis-harness-close:hover {
-        background: var(--bg-light);
-        color: var(--text-dark);
+    .gis-harness-close:hover,
+    .harness-chat-new:hover:not(:disabled),
+    .harness-chat-export:hover:not(:disabled) {
+        background: var(--primary-light);
+        color: var(--primary-hover);
     }
 
     .gis-harness-popout:focus-visible,
-    .gis-harness-close:focus-visible {
+    .gis-harness-close:focus-visible,
+    .harness-chat-new:focus-visible,
+    .harness-chat-export:focus-visible {
         outline: 2px solid var(--primary-color);
         outline-offset: 1px;
+    }
+
+    .harness-chat-new:disabled,
+    .harness-chat-export:disabled {
+        opacity: 0.45;
+        cursor: default;
     }
 
     /* A turn in progress keeps its conversation here: harness-chat.js ignores the pop-out until it ends. */
@@ -3347,7 +3379,7 @@ body.ortodata-epoch-open {
 
 .gis-harness-notice {
     margin: 0;
-    padding: 8px 80px 8px 14px;
+    padding: 8px 80px 8px 16px;
     font-size: 0.85rem;
     color: var(--danger-color);
     border-bottom: 1px solid var(--border-color-light);
@@ -3368,18 +3400,14 @@ body.ortodata-epoch-open {
         display: none;
     }
 
-/* The GIS Assistant page (Views/Home/Assistant.cshtml, #90): the chat fills the content area, the log scrolls. */
+/* The GIS Assistant page (Views/Home/Assistant.cshtml, #90): the chat fills the window, the log scrolls. */
 .gis-harness-page {
     flex: 1 1 auto;
     min-height: 0;
     width: 100%;
-    max-width: 960px;
-    margin: 0 auto;
     display: flex;
     flex-direction: column;
     background: var(--bg-card);
-    border-left: 1px solid var(--border-color-card);
-    border-right: 1px solid var(--border-color-card);
     box-sizing: border-box;
     font-family: var(--font-sans);
     color: var(--text-dark);
@@ -3387,132 +3415,154 @@ body.ortodata-epoch-open {
 }
 
     .gis-harness-page .gis-harness-notice {
-        padding-right: 14px;
+        padding-right: 16px;
     }
+
+    .gis-harness-notice a {
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+
+/* The widget sizes itself by its own width: the panel is narrow in a wide window. */
+.harness-chat {
+    container: harness-chat / inline-size;
+}
 
 .harness-chat-header {
-    padding: 8px 14px 10px;
+    flex: 0 0 auto;
+    height: var(--harness-header-height);
+    box-sizing: border-box;
+    padding: 0 8px 0 var(--harness-gutter);
     border-bottom: 1px solid var(--border-color-light);
     display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: 8px;
 }
 
-.harness-chat-title {
-    font-weight: 600;
-    font-size: 0.95rem;
-    min-height: 28px;
-    display: flex;
-    align-items: center;
-}
-
-    /* The panel's two corner buttons (.gis-harness-actions, top: 8px) share the title's row: only the title
-       makes room for them, so the controls below keep the full width. The page has no corner buttons. */
-    .gis-harness-panel .harness-chat-title {
-        padding-right: 68px;
+    /* Room for the panel's two corner buttons (.gis-harness-actions); the page has none. */
+    .gis-harness-panel .harness-chat-header {
+        padding-right: calc(8px + 2 * var(--harness-button-size) + 4px);
     }
 
-/* Model and Thinking share the free width (each at least 150px, at most 280px); New chat and Export stay
-   a pair at the right edge - on the same row when it fits, together on the next one when it does not.
-   Flex wraps item by item, so a narrow row (the panel, a phone) gives the two fields half the width each:
-   that sends both buttons to the next row together instead of leaving Export there alone. */
-.harness-chat-controls {
-    container-type: inline-size;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.8rem;
+.harness-chat-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.harness-chat-field {
+.harness-chat-actions {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex: 1 1 150px;
+    gap: 2px;
+}
+
+.harness-chat-new,
+.harness-chat-export {
+    padding: 0 8px;
+}
+
+.harness-chat-icon {
+    flex: 0 0 auto;
+    display: block;
+}
+
+/* No room for the words: the icons stay, the words remain the buttons' names. */
+@container harness-chat (max-width: 400px) {
+    .harness-chat-actions .harness-chat-button-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* Thinking at the left end of the message box's bar, Model next to Send: quiet until pointed at. */
+.harness-chat-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: 280px;
+    height: var(--harness-button-size);
+    border-radius: 6px;
+    font-size: 0.8rem;
     color: var(--text-muted);
+    transition: background-color 0.15s;
 }
 
     .harness-chat-field[hidden] {
         display: none;
     }
 
-/* After .harness-chat-field: same specificity, so it wins by source order. */
-@container (max-width: 520px) {
-    .harness-chat-field {
-        flex-basis: calc(50% - 4px);
-        max-width: none;
+    .harness-chat-field:has(.harness-chat-select:not(:disabled)):hover {
+        background: var(--bg-light);
     }
 
-    /* One model only (its field hidden): Thinking and the buttons fit one row. */
-    .harness-chat-field[hidden] + .harness-chat-field {
-        flex-basis: 120px;
+    .harness-chat-field:has(.harness-chat-select:focus-visible) {
+        outline: 2px solid var(--primary-color);
     }
-}
 
 .harness-chat-field-label {
     flex: 0 0 auto;
+    padding-left: 8px;
+}
+
+/* A model's name says what it is; the list keeps "Model" as its accessible name. */
+.harness-chat-field-model .harness-chat-field-label {
+    display: none;
 }
 
 .harness-chat-select {
-    flex: 1 1 auto;
-    width: 100%;
+    flex: 0 1 auto;
     min-width: 0;
-    min-height: 28px;
+    max-width: 240px;
+    height: 100%;
     box-sizing: border-box;
-    font: inherit;
-    padding: 2px 4px;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-    background: var(--bg-card);
+    padding: 0 24px 0 8px;
+    border: none;
+    border-radius: 6px;
+    outline: none;
+    appearance: none;
+    field-sizing: content;
+    background: transparent;
     color: var(--text-dark);
+    font: inherit;
+    font-weight: 600;
     text-overflow: ellipsis;
-}
-
-.harness-chat-new {
-    margin-left: auto;
-    min-height: 28px;
-    box-sizing: border-box;
-    font: inherit;
-    font-weight: 600;
-    padding: 2px 10px;
-    border: 1px solid var(--primary-color);
-    border-radius: 4px;
-    background: var(--bg-card);
-    color: var(--primary-color);
     cursor: pointer;
 }
 
-    .harness-chat-new:hover:not(:disabled) {
-        background: var(--primary-light);
-    }
-
-/* Export (DiGi.Harness#3): right of New chat, which already pushes the pair to the right edge. */
-.harness-chat-export {
-    min-height: 28px;
-    box-sizing: border-box;
-    font: inherit;
-    font-weight: 600;
-    padding: 2px 10px;
-    border: 1px solid var(--primary-color);
-    border-radius: 4px;
-    background: var(--bg-card);
-    color: var(--primary-color);
-    cursor: pointer;
-}
-
-    .harness-chat-export:hover:not(:disabled) {
-        background: var(--primary-light);
-    }
-
-    .harness-chat-new:disabled,
-    .harness-chat-export:disabled {
-        border-color: var(--border-color);
-        color: var(--text-gray-light);
+    .harness-chat-select:disabled {
+        opacity: 0.6;
         cursor: default;
     }
+
+    /* The open list is drawn by the system: it keeps the card's colours. */
+    .harness-chat-select option {
+        background: var(--bg-card);
+        color: var(--text-dark);
+        font-weight: normal;
+    }
+
+/* The arrow the native control no longer draws. */
+.harness-chat-field::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
 
 /* The export mode dialog: a native <dialog> opened with showModal(), so it sits in the top layer
    above the assistant panel and the page overlay alike. */
@@ -3522,7 +3572,7 @@ body.ortodata-epoch-open {
     box-sizing: border-box;
     padding: 20px;
     border: 1px solid var(--border-color-card);
-    border-radius: 8px;
+    border-radius: 12px;
     background: var(--bg-card);
     color: var(--text-dark);
     font-family: var(--font-sans);
@@ -3648,26 +3698,37 @@ body.ortodata-epoch-open {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    padding: 12px 14px;
+    padding: 20px max(var(--harness-gutter), calc((100% - var(--harness-column)) / 2));
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    background: var(--bg-light);
+    gap: 20px;
+}
+
+/* A scrollbar that takes room would push the conversation out of line with the message box: the same room is kept on
+   both sides (10px for a thin bar) and taken off the padding. */
+@media (pointer: fine) {
+    .harness-chat-log {
+        scrollbar-width: thin;
+        scrollbar-gutter: stable both-edges;
+        padding-inline: max(calc(var(--harness-gutter) - 10px), calc((100% - var(--harness-column)) / 2 - 10px));
+    }
 }
 
 .harness-chat-empty {
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
     text-align: center;
-    margin: auto 12px;
+    max-width: 480px;
+    margin: auto;
 }
 
 .harness-chat-message {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    font-size: 0.88rem;
-    line-height: 1.45;
+    gap: 8px;
+    font-size: 0.9rem;
+    line-height: 1.55;
     min-width: 0;
 }
 
@@ -3677,20 +3738,16 @@ body.ortodata-epoch-open {
 
     .harness-chat-message-user .harness-chat-bubble {
         max-width: 85%;
-        padding: 8px 12px;
-        border-radius: 12px 12px 2px 12px;
-        background: var(--primary-color);
-        color: #fff;
+        padding: 8px 14px;
+        border-radius: 12px;
+        background: var(--primary-light);
+        color: var(--text-dark);
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 
 .harness-chat-message-assistant {
     align-items: stretch;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color-light);
-    border-radius: 8px;
-    padding: 8px 12px;
 }
 
 .harness-chat-thinking,
@@ -3760,15 +3817,13 @@ body.ortodata-epoch-open {
 .harness-chat-tools {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
 }
 
-.harness-chat-tool {
-    border: 1px solid var(--border-color-light);
-    border-radius: 4px;
-    padding: 4px 8px;
-    background: var(--bg-table-alt);
-}
+    .harness-chat-tool > summary:hover,
+    .harness-chat-thinking > summary:hover {
+        color: var(--text-dark);
+    }
 
     .harness-chat-tool > summary {
         display: flex;
@@ -3822,9 +3877,8 @@ body.ortodata-epoch-open {
     padding: 6px;
     max-height: 200px;
     overflow: auto;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color-light);
-    border-radius: 4px;
+    background: var(--bg-light);
+    border-radius: 6px;
     font-family: var(--font-mono);
     font-size: 0.75rem;
     white-space: pre-wrap;
@@ -3957,8 +4011,16 @@ body.ortodata-epoch-open {
         background: var(--primary-light);
     }
 
+/* Under the message box: which company gets the conversation. */
 .harness-chat-destination {
-    font-size: 0.75rem;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--harness-column) + 2 * var(--harness-gutter));
+    margin: 0 auto;
+    padding: 6px var(--harness-gutter) 10px;
+    font-size: 0.72rem;
+    text-align: center;
     color: var(--text-muted);
     overflow-wrap: anywhere;
 }
@@ -3972,11 +4034,14 @@ body.ortodata-epoch-open {
 }
 
 .harness-chat-status {
-    min-height: 1.4em;
-    padding: 2px 14px;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--harness-column) + 2 * var(--harness-gutter));
+    margin: 0 auto;
+    padding: 0 var(--harness-gutter) 6px;
     font-size: 0.75rem;
     color: var(--text-muted);
-    border-top: 1px solid var(--border-color-light);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3990,52 +4055,105 @@ body.ortodata-epoch-open {
     color: var(--danger-color);
 }
 
+/* One box: the text, and under it the bar with Thinking, Model and Send. */
 .harness-chat-composer {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--harness-gutter));
+    max-width: var(--harness-column);
+    margin: 0 auto;
+    padding: 8px;
     display: flex;
-    gap: 8px;
-    padding: 10px 14px;
-    border-top: 1px solid var(--border-color-light);
-    background: var(--bg-card);
-}
-
-.harness-chat-input {
-    flex: 1 1 auto;
-    min-width: 0;
-    resize: none;
-    font: inherit;
-    font-size: 0.88rem;
-    padding: 6px 8px;
+    flex-direction: column;
+    gap: 4px;
     border: 1px solid var(--border-color);
-    border-radius: 4px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-small);
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-    .harness-chat-input:focus {
-        outline: none;
+    .harness-chat-composer:has(.harness-chat-input:focus) {
         border-color: var(--primary-color);
         box-shadow: 0 0 0 2px var(--primary-light);
     }
 
+    /* The last thing in the window while nothing says where the answers come from. */
+    .harness-chat-composer:has(+ .harness-chat-destination[hidden]) {
+        margin-bottom: var(--harness-gutter);
+    }
+
+/* Grows with the text where the browser can (field-sizing), else it keeps its two rows and scrolls. */
+.harness-chat-input {
+    width: 100%;
+    min-height: 3.6em;
+    max-height: min(200px, 30vh);
+    box-sizing: border-box;
+    resize: none;
+    field-sizing: content;
+    padding: 4px 8px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-dark);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.harness-chat-composer-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Its few short words always fit; a long model name is the one to give way. */
+.harness-chat-field-thinking {
+    flex-shrink: 0;
+    margin-right: auto;
+}
+
 .harness-chat-send {
     flex: 0 0 auto;
-    align-self: flex-end;
-    padding: 6px 16px;
-    font-family: var(--font-sans);
-    font-size: 0.85rem;
-    font-weight: 600;
-    border: 1px solid var(--primary-color);
-    border-radius: 4px;
+    width: var(--harness-button-size);
+    height: var(--harness-button-size);
+    margin-left: 4px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
     background: var(--primary-color);
     color: #fff;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s;
 }
 
     .harness-chat-send:hover {
         background: var(--primary-hover);
     }
 
+    .harness-chat-send:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: 2px;
+    }
+
     .harness-chat-send.harness-chat-stop {
         background: var(--danger-color);
-        border-color: var(--danger-color);
+    }
+
+        .harness-chat-send.harness-chat-stop .harness-chat-icon {
+            fill: currentColor;
+        }
+
+    /* The arrow (or the square) is the button; the word stays its name. */
+    .harness-chat-send .harness-chat-button-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
 /* A phone, upright or on its side (a landscape phone is wider than 768px but only ~375px tall, where the
@@ -4054,15 +4172,12 @@ body.ortodata-epoch-open {
         border-radius: 0;
         border: none;
     }
+}
 
-    /* The GIS Assistant page: the chat is the page, so the footer gives its height to the conversation. */
-    .gis-app-body:has(.gis-harness-page) .gis-footer {
-        display: none;
-    }
-
-    .gis-harness-page {
-        border-left: none;
-        border-right: none;
+/* A landscape phone: one row of text, the rest of the height is the conversation's. */
+@media (max-height: 520px) {
+    .harness-chat-input {
+        min-height: 2.1em;
     }
 }
 
@@ -4075,18 +4190,13 @@ body.ortodata-epoch-open {
 }
 
 @media (pointer: coarse) {
-    .gis-harness-popout,
-    .gis-harness-close {
-        width: 44px;
-        height: 44px;
+    .gis-harness-panel,
+    .gis-harness-page {
+        --harness-header-height: 52px;
+        --harness-button-size: 44px;
     }
 
-    .gis-harness-panel .harness-chat-title {
-        min-height: 44px;
-        padding-right: 100px;
-    }
-
-    .gis-harness-notice {
+    .gis-harness-panel .gis-harness-notice {
         padding-right: 108px;
     }
 
@@ -4096,18 +4206,6 @@ body.ortodata-epoch-open {
         font-size: 16px;
     }
 
-    .harness-chat-select,
-    .harness-chat-new,
-    .harness-chat-export {
-        min-height: 40px;
-    }
-
-    .harness-chat-new,
-    .harness-chat-export {
-        padding: 2px 14px;
-    }
-
-    .harness-chat-send,
     .harness-chat-export-cancel,
     .harness-chat-export-confirm {
         min-height: 44px;
