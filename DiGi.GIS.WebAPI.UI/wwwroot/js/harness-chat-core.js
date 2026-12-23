@@ -6,6 +6,7 @@
  *
  * Talks to HarnessChatController (harness/harnesschat):
  *   GET  configuration                 -> { Enabled, DefaultProviderName, Providers[], ThinkingVisibilities[] }
+ *        a provider: { Name, DisplayName, Model, Service?, ChatOnly?, NodeId?, Unusable? }; "own:<id>" is the user's own
  *   POST sessions { Provider }         -> { Id, ProviderName, DisplayName }
  *   GET  sessions/{id}?thinkingvisibility=  -> the transcript (a DiGi Conversation)
  *   DELETE sessions/{id}
@@ -22,6 +23,10 @@
  * returning { ok: false } would be posted as a success. The tool row shows the call running in the page, then ok or
  * failed as for server tools; a call that ran after Stop (its answer gets 404) is marked "applied after stop".
  *
+ * Models: a new chat takes the account's default; a chat keeps its model until it ends, and choosing another one starts
+ * a new chat. When a model fails the panel says why and offers the picker; it never goes on with another model by itself.
+ * options.resolveProviders(providers) lets a host complete the list (a removed machine) before it is shown.
+ *
  * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
  * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
  * http(s) addresses do, and the tooltip shows the full address.
@@ -30,6 +35,97 @@
     'use strict';
 
     const VISIBILITY_LABELS = { Full: 'Full', Summary: 'Summary', None: 'None' };
+
+    const OWN_MODEL_PREFIX = 'own:';
+    const MAX_SHOWN_NAME = 60;
+    const MAX_MODEL_NAME = 200;
+
+    // DiGi.Harness.Enums.ErrorCategory; the values are part of the event stream.
+    const ERROR_CATEGORY = {
+        Unavailable: 1,
+        UpstreamFault: 2,
+        MaxTokens: 4,
+        MaxToolIterations: 5,
+        KeyRefused: 7,
+        LimitReached: 8,
+        DailyLimit: 10,
+        ModelNotFound: 11,
+        TooManyRequests: 12,
+    };
+
+    // The errors and refusals another model can help with; the others concern the account, the text or this site.
+    const MODEL_ERRORS = [
+        ERROR_CATEGORY.Unavailable, ERROR_CATEGORY.UpstreamFault, ERROR_CATEGORY.KeyRefused, ERROR_CATEGORY.LimitReached,
+        ERROR_CATEGORY.DailyLimit, ERROR_CATEGORY.ModelNotFound, ERROR_CATEGORY.TooManyRequests,
+    ];
+    const MODEL_REFUSALS = ['NotFound', 'ServiceRemoved', 'NotCloud', 'KeyUnreadable', 'NoDiGiModels', 'DailyLimit'];
+
+    function isOwnModel(provider) {
+        return !!provider && String(provider.Name).startsWith(OWN_MODEL_PREFIX);
+    }
+
+    function shortened(text) {
+        const characters = Array.from(String(text || ''));
+        return characters.length > MAX_SHOWN_NAME ? `${characters.slice(0, MAX_SHOWN_NAME - 1).join('')}…` : characters.join('');
+    }
+
+    // A name that could hide or fake something in the list is not offered at all.
+    function isOffered(provider) {
+        const model = String((provider && provider.Model) || '');
+        return !!provider && !!provider.Name && model.length <= MAX_MODEL_NAME && !/[\u0000-\u001f\u007f-\u009f]/.test(model);
+    }
+
+    function providerText(provider) {
+        const name = provider.DisplayName || provider.Name;
+        if (!isOwnModel(provider)) {
+            return name;
+        }
+
+        return provider.Unusable ? `${name}: ${provider.Unusable}` : `${name} · ${shortened(provider.Model)}`;
+    }
+
+    function waitText(seconds) {
+        if (!(seconds > 0)) {
+            return 'Try again in a moment.';
+        }
+
+        if (seconds > 120) {
+            return `Try again in ${Math.ceil(seconds / 60)} minutes.`;
+        }
+
+        return `Try again in ${seconds} second${seconds === 1 ? '' : 's'}.`;
+    }
+
+    // What the panel says for an ErrorEvent. The user's own model and DiGi's differ: a user can do nothing about DiGi's key.
+    function errorText(event, provider) {
+        const isOwn = isOwnModel(provider);
+        const service = (provider && provider.Service) || (isOwn ? 'The service' : "DiGi's model");
+        switch (event.ErrorCategory) {
+            case ERROR_CATEGORY.KeyRefused:
+                return isOwn
+                    ? `${service} refused your key. Replace it in Settings → Integrations.`
+                    : "DiGi's model is not available at the moment. Try again later, or choose another model.";
+            case ERROR_CATEGORY.LimitReached:
+                return isOwn
+                    ? `Your ${service} account has reached its limit. Check it there, or choose another model.`
+                    : "DiGi's model has reached its limit. Try again later, or choose another model.";
+            case ERROR_CATEGORY.TooManyRequests:
+                return `${service} asks to wait. ${waitText(event.RetryAfterSeconds)}`;
+            case ERROR_CATEGORY.Unavailable:
+            case ERROR_CATEGORY.UpstreamFault:
+                return `${service} has a problem at the moment. Try again later, or choose another model.`;
+            case ERROR_CATEGORY.ModelNotFound:
+                return isOwn
+                    ? `${service} no longer offers this model. Choose another one in Settings → Integrations.`
+                    : "DiGi's model is no longer offered. Choose another model.";
+            case ERROR_CATEGORY.MaxTokens:
+                return "The model's answer was incomplete. It reached the maximum length.";
+            case ERROR_CATEGORY.MaxToolIterations:
+                return "The model's answer was incomplete. It used all the steps it may take.";
+            default:
+                return event.Message || 'The assistant failed.';
+        }
+    }
 
     function typeName(jsonObject) {
         const value = jsonObject && jsonObject._type;
@@ -351,6 +447,7 @@
             placeholder: 'Ask a question…',
             emptyText: 'Ask about the data. The assistant answers by calling the API and shows each call it makes.',
             clientTools: null,
+            resolveProviders: null,
         }, options || {});
 
         const clientTools = settings.clientTools && Array.isArray(settings.clientTools.definitions) && typeof settings.clientTools.run === 'function'
@@ -360,7 +457,8 @@
         const state = {
             configuration: null,
             sessionId: readStorage(global.sessionStorage, `${settings.storageKey}.session`),
-            providerName: readStorage(global.localStorage, `${settings.storageKey}.provider`),
+            providerName: null,
+            choice: 0,
             thinkingVisibility: readStorage(global.localStorage, `${settings.storageKey}.thinking`) || 'Summary',
             abortController: null,
             running: false,
@@ -370,6 +468,9 @@
         if (!VISIBILITY_LABELS[state.thinkingVisibility]) {
             state.thinkingVisibility = 'Summary';
         }
+
+        // Written by earlier versions; a new chat now takes the account's default.
+        writeStorage(global.localStorage, `${settings.storageKey}.provider`, null);
 
         // Layout.
         container.classList.add('harness-chat');
@@ -411,6 +512,12 @@
         controls.appendChild(exportButton);
         header.appendChild(title);
         header.appendChild(controls);
+
+        // Always says which company gets the conversation.
+        const destination = element('div', 'harness-chat-destination');
+        destination.setAttribute('aria-live', 'polite');
+        destination.hidden = true;
+        header.appendChild(destination);
 
         const log = element('div', 'harness-chat-log');
         log.setAttribute('role', 'log');
@@ -641,8 +748,25 @@
 
                     toolCall.metrics.textContent = parts.filter(Boolean).join(' · ');
                 },
-                showError(text) {
-                    message.appendChild(element('div', 'harness-chat-error', text));
+                showError(text, offerModels, detail) {
+                    const error = element('div', 'harness-chat-error');
+                    error.appendChild(element('div', 'harness-chat-error-text', text));
+                    if (detail) {
+                        const details = element('details', 'harness-chat-error-detail');
+                        details.appendChild(element('summary', null, 'Details'));
+                        details.appendChild(element('div', null, detail));
+                        error.appendChild(details);
+                    }
+
+                    if (offerModels && hasOtherModel()) {
+                        const button = element('button', 'harness-chat-choose', 'Choose another model');
+                        button.type = 'button';
+                        button.title = 'Another model starts a new chat';
+                        button.addEventListener('click', openPicker);
+                        error.appendChild(button);
+                    }
+
+                    message.appendChild(error);
                 },
                 complete(turnResult, elapsedMilliseconds) {
                     renderMarkdown(answer, view.answerText);
@@ -744,6 +868,78 @@
             return settings.fetch(`${settings.baseUrl}${path}`, Object.assign({ credentials: 'same-origin' }, init || {}));
         }
 
+        function providers() {
+            return ((state.configuration && state.configuration.Providers) || []).filter(isOffered);
+        }
+
+        function currentProvider() {
+            return providers().find(x => x.Name === state.providerName) || null;
+        }
+
+        function hasOtherModel() {
+            return providers().some(x => !x.Unusable && x.Name !== state.providerName);
+        }
+
+        function openPicker() {
+            if (providerSelect.disabled) {
+                return;
+            }
+
+            providerSelect.focus();
+            try {
+                providerSelect.showPicker();
+            } catch (error) {
+                // Not every browser has it; the focused list opens with a key or a click.
+            }
+        }
+
+        function renderProviders() {
+            providerSelect.textContent = '';
+            providers().forEach(provider => {
+                const option = element('option', null, providerText(provider));
+                option.value = provider.Name;
+                option.title = provider.Model || '';
+                option.disabled = !!provider.Unusable;
+                providerSelect.appendChild(option);
+            });
+
+            const provider = currentProvider();
+            if (state.providerName && !provider) {
+                // Kept in the list, so the picker does not show a model the chat is not using.
+                const option = element('option', null, 'Removed model');
+                option.value = state.providerName;
+                option.disabled = true;
+                providerSelect.appendChild(option);
+            }
+
+            providerSelect.value = state.providerName || '';
+            providerLabel.hidden = providerSelect.options.length < 2;
+
+            destination.textContent = '';
+            destination.hidden = !state.providerName;
+            destination.classList.toggle('harness-chat-destination-error', !provider || !!provider.Unusable);
+            if (!provider) {
+                destination.textContent = 'This model was removed. Choose another one.';
+            } else if (provider.Unusable) {
+                destination.textContent = `${provider.DisplayName || provider.Name}: ${provider.Unusable}`;
+            } else {
+                let where = `DiGi's model ${provider.DisplayName || provider.Name}`;
+                if (provider.Service) {
+                    where = isOwnModel(provider) ? `your ${provider.Service} account` : `DiGi's model at ${provider.Service}`;
+                }
+
+                destination.appendChild(document.createTextNode('Answers come from '));
+                destination.appendChild(element('strong', null, where));
+                destination.appendChild(document.createTextNode(provider.ChatOnly ? '. This model cannot use tools: chat only.' : '.'));
+            }
+        }
+
+        function selectDefault() {
+            const usable = providers().find(x => !x.Unusable);
+            state.providerName = (state.configuration && state.configuration.DefaultProviderName) || (usable && usable.Name) || null;
+            renderProviders();
+        }
+
         async function loadConfiguration() {
             let response;
             try {
@@ -757,26 +953,21 @@
             }
 
             const configuration = await response.json();
+            if (typeof settings.resolveProviders === 'function') {
+                try {
+                    configuration.Providers = await settings.resolveProviders(configuration.Providers || []);
+                } catch (error) {
+                    console.warn('Harness chat: the list of models could not be completed.', error);
+                }
+            }
+
             state.configuration = configuration;
-
-            providerSelect.textContent = '';
-            (configuration.Providers || []).forEach(provider => {
-                const option = element('option', null, provider.DisplayName || provider.Name);
-                option.value = provider.Name;
-                option.title = provider.Model || '';
-                providerSelect.appendChild(option);
-            });
-
-            const names = (configuration.Providers || []).map(x => x.Name);
-            if (!state.providerName || names.indexOf(state.providerName) < 0) {
-                state.providerName = configuration.DefaultProviderName || names[0] || null;
-            }
-
             if (state.providerName) {
-                providerSelect.value = state.providerName;
+                renderProviders();
+            } else {
+                selectDefault();
             }
 
-            providerLabel.hidden = names.length < 2;
             return configuration;
         }
 
@@ -788,11 +979,19 @@
             });
 
             if (!response.ok) {
-                throw new Error(await refusalText(response));
+                const refusal = await readRefusal(response);
+                const error = new Error(refusal.text);
+                error.reason = refusal.reason;
+                throw error;
             }
 
             const session = await response.json();
             state.sessionId = session.Id;
+            if (session.ProviderName && session.ProviderName !== state.providerName) {
+                state.providerName = session.ProviderName;
+                renderProviders();
+            }
+
             writeStorage(global.sessionStorage, `${settings.storageKey}.session`, state.sessionId);
             updateExportButton();
             return session;
@@ -822,26 +1021,26 @@
 
             const data = await response.json();
             const conversation = Array.isArray(data) ? data[0] : data;
-            if (conversation && conversation.ProviderName && state.configuration && (state.configuration.Providers || []).some(x => x.Name === conversation.ProviderName)) {
+            if (conversation && conversation.ProviderName) {
                 state.providerName = conversation.ProviderName;
-                providerSelect.value = state.providerName;
+                renderProviders();
             }
 
             renderTranscript(conversation);
         }
 
         // The server says why it refused (a limit, a removed model, no access); the status alone does not.
-        async function refusalText(response) {
+        async function readRefusal(response) {
             try {
                 const refusal = await response.json();
                 if (refusal && typeof refusal.Message === 'string' && refusal.Message) {
-                    return refusal.Message;
+                    return { text: refusal.Message, reason: refusal.Reason || null };
                 }
             } catch (error) {
                 // No JSON body.
             }
 
-            return statusText(response.status);
+            return { text: statusText(response.status), reason: null };
         }
 
         function statusText(statusCode) {
@@ -898,6 +1097,12 @@
             const signal = state.abortController.signal;
             let clientQueue = Promise.resolve();
             let sessionId = null;
+            let isModelRefused = false;
+
+            function showRefusal(text, reason) {
+                isModelRefused = MODEL_REFUSALS.indexOf(reason) >= 0;
+                view.showError(text, isModelRefused);
+            }
 
             try {
                 if (!state.sessionId) {
@@ -914,7 +1119,8 @@
                 sessionId = state.sessionId;
 
                 if (!response.ok || !response.body) {
-                    view.showError(await refusalText(response));
+                    const refusal = await readRefusal(response);
+                    showRefusal(refusal.text, refusal.reason);
                     return;
                 }
 
@@ -947,7 +1153,10 @@
                             view.activeTool = null;
                             break;
                         case 'ErrorEvent':
-                            view.showError(event.Message || 'The assistant failed.');
+                            view.showError(
+                                errorText(event, currentProvider()),
+                                MODEL_ERRORS.indexOf(event.ErrorCategory) >= 0,
+                                event.ErrorCategory === ERROR_CATEGORY.UpstreamFault ? event.Message : null);
                             break;
                         case 'TurnCompletedEvent':
                             completed = true;
@@ -968,7 +1177,7 @@
                 if (error && error.name === 'AbortError') {
                     view.showError('Stopped.');
                 } else {
-                    view.showError(error && error.message ? error.message : 'The assistant could not be reached.');
+                    showRefusal(error && error.message ? error.message : 'The assistant could not be reached.', error && error.reason);
                 }
 
                 view.complete(null, global.performance.now() - startedAt);
@@ -978,6 +1187,10 @@
                 setRunning(false);
                 setStatus('');
                 input.focus();
+                if (isModelRefused) {
+                    // The list the picker offers is out of date.
+                    loadConfiguration();
+                }
             }
         }
 
@@ -1141,14 +1354,24 @@
         });
 
         providerSelect.addEventListener('change', () => {
+            state.choice++;
             state.providerName = providerSelect.value;
-            writeStorage(global.localStorage, `${settings.storageKey}.provider`, state.providerName);
+            renderProviders();
             startNewChat();
         });
 
         newButton.addEventListener('click', () => {
             startNewChat();
+            selectDefault();
             input.focus();
+
+            // The default may have been changed in Settings since; a choice or a message made meanwhile stands.
+            const choice = ++state.choice;
+            loadConfiguration().then(configuration => {
+                if (configuration && choice === state.choice && !state.sessionId && !state.running) {
+                    selectDefault();
+                }
+            });
         });
 
         exportButton.addEventListener('click', openExportDialog);
@@ -1189,5 +1412,5 @@
         };
     }
 
-    global.DiGiHarnessChat = { create, renderMarkdown };
+    global.DiGiHarnessChat = { create, renderMarkdown, errorText, providerText, isOffered };
 })(window);

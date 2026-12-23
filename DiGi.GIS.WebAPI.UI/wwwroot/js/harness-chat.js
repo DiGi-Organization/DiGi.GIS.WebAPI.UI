@@ -37,6 +37,30 @@
         ? digiUser.fetchWithAuth(url, init)
         : window.fetch(url, init);
 
+    // The chat server does not know the user's machines; this site does. A machine gone from the list was removed.
+    async function resolveProviders(providers) {
+        if (!providers.some(provider => provider.NodeId)) {
+            return providers;
+        }
+
+        const response = await fetchFunction(`${appBaseUrl}/user/nodes`, { method: 'GET', headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (!response.ok) {
+            return providers;
+        }
+
+        // The nodes relay may answer one object or a list holding one.
+        const data = await response.json();
+        const overviews = ((Array.isArray(data) ? data[0] : data) || {}).NodeOverviews;
+        if (!Array.isArray(overviews)) {
+            return providers;
+        }
+
+        const ids = overviews.map(overview => String((overview.Node || {}).Id).toLowerCase());
+        return providers.map(provider => provider.NodeId && !ids.includes(String(provider.NodeId).toLowerCase())
+            ? Object.assign({}, provider, { Unusable: 'Machine removed' })
+            : provider);
+    }
+
     function createChat(container) {
         return window.DiGiHarnessChat.create(container, {
             baseUrl: baseUrl,
@@ -45,6 +69,7 @@
             title: 'GIS Assistant',
             placeholder: 'Ask about buildings, counties, addresses…',
             emptyText: 'Ask about buildings, counties, addresses or building data. The assistant answers by calling the GIS Web API with your account and shows every call it makes.',
+            resolveProviders: resolveProviders,
         });
     }
 
