@@ -941,13 +941,20 @@
             providerLabel.hidden = providerSelect.options.length < 2;
 
             destination.textContent = '';
-            destination.hidden = !state.providerName;
-            destination.classList.toggle('harness-chat-destination-error', !provider || !!provider.Unusable);
-            if (!provider) {
+            const unusables = providers().filter(x => x.Unusable);
+            const showUnusable = !state.providerName && !state.unread && providers().length > 0 && unusables.length === providers().length;
+            destination.hidden = !state.providerName && !showUnusable;
+            destination.classList.toggle('harness-chat-destination-error', showUnusable || !provider || !!provider.Unusable);
+            if (state.providerName && !provider) {
                 destination.textContent = 'This model was removed. Choose another one.';
-            } else if (provider.Unusable) {
+            } else if (showUnusable) {
+                // No model can be chosen: each offered one says why, so the panel never goes quiet.
+                unusables.forEach(x => {
+                    destination.appendChild(element('div', null, `${x.DisplayName || x.Name}: ${x.Unusable}`));
+                });
+            } else if (provider && provider.Unusable) {
                 destination.textContent = `${provider.DisplayName || provider.Name}: ${provider.Unusable}`;
-            } else {
+            } else if (provider) {
                 let where = `DiGi's model ${provider.DisplayName || provider.Name}`;
                 if (provider.Service) {
                     where = isOwnModel(provider) ? `your ${provider.Service} account` : `DiGi's model at ${provider.Service}`;
@@ -1059,15 +1066,25 @@
             }
 
             if (!response.ok) {
-                state.sessionId = null;
-                state.unread = false;
-                if (!state.providerName) {
-                    selectDefault();
+                if (response.status === 404) {
+                    state.sessionId = null;
+                    state.unread = false;
+                    if (!state.providerName) {
+                        selectDefault();
+                    }
+
+                    writeStorage(global.sessionStorage, `${settings.storageKey}.session`, null);
+                    updateExportButton();
+                    clearLog();
+                    return;
                 }
 
-                writeStorage(global.sessionStorage, `${settings.storageKey}.session`, null);
-                updateExportButton();
-                clearLog();
+                // Any other answer is a fault, not a lost chat: the chat stays and the server's reason is shown.
+                const refusal = await readRefusal(response);
+                if (state.sessionId === sessionId) {
+                    showUnread(refusal.text);
+                }
+
                 return;
             }
 
@@ -1087,11 +1104,12 @@
         }
 
         // The chat is still on the server, but its text and its model are not known: neither is guessed.
-        function showUnread() {
+        // The reason (a server refusal or the connection) is shown when there is one.
+        function showUnread(reason) {
             state.unread = true;
             log.textContent = '';
             const error = element('div', 'harness-chat-error');
-            error.appendChild(element('div', 'harness-chat-error-text', 'Your chat could not be read. Check the connection.'));
+            error.appendChild(element('div', 'harness-chat-error-text', reason || 'Your chat could not be read. Check the connection.'));
             const button = element('button', 'harness-chat-choose', 'Try again');
             button.type = 'button';
             button.addEventListener('click', restoreSession);
