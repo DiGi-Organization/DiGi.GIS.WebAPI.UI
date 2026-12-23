@@ -25,7 +25,10 @@
  *
  * Models: a new chat takes the account's default; a chat keeps its model until it ends, and choosing another one starts
  * a new chat. When a model fails the panel says why and offers the picker; it never goes on with another model by itself.
- * options.resolveProviders(providers) lets a host complete the list (a removed machine) before it is shown.
+ * options.resolveProviders(providers) lets a host complete the list (a removed machine); the list is shown without
+ * waiting for it and changed when it answers.
+ * A model chosen before the first message is kept in sessionStorage until its chat starts, also on the next page. When
+ * a stored chat cannot be read, no model is named and nothing is sent until it can.
  *
  * Model text is never parsed as HTML: everything is built with createElement and textContent. In the answer,
  * [label](address) and bare addresses become links (class harness-chat-link) opening in a new tab; only absolute
@@ -51,14 +54,20 @@
         DailyLimit: 10,
         ModelNotFound: 11,
         TooManyRequests: 12,
+        RequestRefused: 14,
     };
 
     // The errors and refusals another model can help with; the others concern the account, the text or this site.
     const MODEL_ERRORS = [
         ERROR_CATEGORY.Unavailable, ERROR_CATEGORY.UpstreamFault, ERROR_CATEGORY.KeyRefused, ERROR_CATEGORY.LimitReached,
         ERROR_CATEGORY.DailyLimit, ERROR_CATEGORY.ModelNotFound, ERROR_CATEGORY.TooManyRequests,
+        ERROR_CATEGORY.RequestRefused,
     ];
+    // Where the service's own words tell the user what to do; for DiGi's model they would be about DiGi's account.
+    const OWN_DETAIL_ERRORS = [ERROR_CATEGORY.KeyRefused, ERROR_CATEGORY.LimitReached, ERROR_CATEGORY.ModelNotFound, ERROR_CATEGORY.TooManyRequests];
     const MODEL_REFUSALS = ['NotFound', 'ServiceRemoved', 'NotCloud', 'KeyUnreadable', 'NoDiGiModels', 'DailyLimit'];
+    // These hold for all of the user's own models together, or for all of DiGi's: only a model of the other kind helps.
+    const KIND_REFUSALS = ['NoDiGiModels', 'DailyLimit'];
 
     function isOwnModel(provider) {
         return !!provider && String(provider.Name).startsWith(OWN_MODEL_PREFIX);
@@ -114,6 +123,8 @@
             case ERROR_CATEGORY.Unavailable:
             case ERROR_CATEGORY.UpstreamFault:
                 return `${service} has a problem at the moment. Try again later, or choose another model.`;
+            case ERROR_CATEGORY.RequestRefused:
+                return `${service} refused this request, and sending it again will not help. A shorter message, a new chat or another model may.`;
             case ERROR_CATEGORY.ModelNotFound:
                 return isOwn
                     ? `${service} no longer offers this model. Choose another one in Settings → Integrations.`
@@ -125,6 +136,14 @@
             default:
                 return event.Message || 'The assistant failed.';
         }
+    }
+
+    // The service's own words under the panel's text, or null when they say nothing more.
+    function errorDetail(event, provider) {
+        const isShown = event.ErrorCategory === ERROR_CATEGORY.UpstreamFault
+            || event.ErrorCategory === ERROR_CATEGORY.RequestRefused
+            || (isOwnModel(provider) && OWN_DETAIL_ERRORS.indexOf(event.ErrorCategory) >= 0);
+        return (isShown && event.Message) || null;
     }
 
     function typeName(jsonObject) {
@@ -454,10 +473,14 @@
             ? settings.clientTools
             : null;
 
+        const choiceKey = `${settings.storageKey}.choice`;
+        const sessionId_Stored = readStorage(global.sessionStorage, `${settings.storageKey}.session`);
         const state = {
             configuration: null,
-            sessionId: readStorage(global.sessionStorage, `${settings.storageKey}.session`),
-            providerName: null,
+            sessionId: sessionId_Stored,
+            // A stored chat whose model is not known yet.
+            unread: !!sessionId_Stored,
+            providerName: sessionId_Stored ? null : readStorage(global.sessionStorage, choiceKey),
             choice: 0,
             thinkingVisibility: readStorage(global.localStorage, `${settings.storageKey}.thinking`) || 'Summary',
             abortController: null,
@@ -748,17 +771,18 @@
 
                     toolCall.metrics.textContent = parts.filter(Boolean).join(' · ');
                 },
-                showError(text, offerModels, detail) {
+                showError(text, offerModels, detail, isDetailOpen) {
                     const error = element('div', 'harness-chat-error');
                     error.appendChild(element('div', 'harness-chat-error-text', text));
                     if (detail) {
                         const details = element('details', 'harness-chat-error-detail');
+                        details.open = !!isDetailOpen;
                         details.appendChild(element('summary', null, 'Details'));
                         details.appendChild(element('div', null, detail));
                         error.appendChild(details);
                     }
 
-                    if (offerModels && hasOtherModel()) {
+                    if (offerModels) {
                         const button = element('button', 'harness-chat-choose', 'Choose another model');
                         button.type = 'button';
                         button.title = 'Another model starts a new chat';
@@ -876,8 +900,9 @@
             return providers().find(x => x.Name === state.providerName) || null;
         }
 
-        function hasOtherModel() {
-            return providers().some(x => !x.Unusable && x.Name !== state.providerName);
+        function hasOtherModel(isOtherKind) {
+            const isOwn = isOwnModel({ Name: state.providerName });
+            return providers().some(x => !x.Unusable && x.Name !== state.providerName && (!isOtherKind || isOwnModel(x) !== isOwn));
         }
 
         function openPicker() {
@@ -953,22 +978,33 @@
             }
 
             const configuration = await response.json();
-            if (typeof settings.resolveProviders === 'function') {
-                try {
-                    configuration.Providers = await settings.resolveProviders(configuration.Providers || []);
-                } catch (error) {
-                    console.warn('Harness chat: the list of models could not be completed.', error);
-                }
-            }
-
             state.configuration = configuration;
-            if (state.providerName) {
+            if (state.providerName || state.unread) {
                 renderProviders();
             } else {
                 selectDefault();
             }
 
+            completeProviders(configuration);
             return configuration;
+        }
+
+        // Not awaited: what the host adds changes a label, and a slow host must not hold up the chat.
+        async function completeProviders(configuration) {
+            if (typeof settings.resolveProviders !== 'function') {
+                return;
+            }
+
+            try {
+                const providers_Listed = configuration.Providers || [];
+                const providers_Resolved = await settings.resolveProviders(providers_Listed);
+                if (state.configuration === configuration && JSON.stringify(providers_Resolved) !== JSON.stringify(providers_Listed)) {
+                    configuration.Providers = providers_Resolved;
+                    renderProviders();
+                }
+            } catch (error) {
+                console.warn('Harness chat: the list of models could not be completed.', error);
+            }
         }
 
         async function createSession() {
@@ -987,6 +1023,8 @@
 
             const session = await response.json();
             state.sessionId = session.Id;
+            state.unread = false;
+            writeStorage(global.sessionStorage, choiceKey, null);
             if (session.ProviderName && session.ProviderName !== state.providerName) {
                 state.providerName = session.ProviderName;
                 renderProviders();
@@ -1003,16 +1041,30 @@
                 return;
             }
 
+            const sessionId = state.sessionId;
             let response;
             try {
-                response = await request(`/sessions/${encodeURIComponent(state.sessionId)}?thinkingvisibility=${encodeURIComponent(state.thinkingVisibility)}`, { method: 'GET', headers: { Accept: 'application/json' } });
+                response = await request(`/sessions/${encodeURIComponent(sessionId)}?thinkingvisibility=${encodeURIComponent(state.thinkingVisibility)}`, { method: 'GET', headers: { Accept: 'application/json' } });
             } catch (error) {
-                clearLog();
+                if (state.sessionId === sessionId) {
+                    showUnread();
+                }
+
+                return;
+            }
+
+            // Another model or New chat was chosen meanwhile.
+            if (state.sessionId !== sessionId) {
                 return;
             }
 
             if (!response.ok) {
                 state.sessionId = null;
+                state.unread = false;
+                if (!state.providerName) {
+                    selectDefault();
+                }
+
                 writeStorage(global.sessionStorage, `${settings.storageKey}.session`, null);
                 updateExportButton();
                 clearLog();
@@ -1021,12 +1073,30 @@
 
             const data = await response.json();
             const conversation = Array.isArray(data) ? data[0] : data;
+            if (state.sessionId !== sessionId) {
+                return;
+            }
+
+            state.unread = false;
             if (conversation && conversation.ProviderName) {
                 state.providerName = conversation.ProviderName;
                 renderProviders();
             }
 
             renderTranscript(conversation);
+        }
+
+        // The chat is still on the server, but its text and its model are not known: neither is guessed.
+        function showUnread() {
+            state.unread = true;
+            log.textContent = '';
+            const error = element('div', 'harness-chat-error');
+            error.appendChild(element('div', 'harness-chat-error-text', 'Your chat could not be read. Check the connection.'));
+            const button = element('button', 'harness-chat-choose', 'Try again');
+            button.type = 'button';
+            button.addEventListener('click', restoreSession);
+            error.appendChild(button);
+            log.appendChild(error);
         }
 
         // The server says why it refused (a limit, a removed model, no access); the status alone does not.
@@ -1057,6 +1127,7 @@
         async function startNewChat() {
             const sessionId = state.sessionId;
             state.sessionId = null;
+            state.unread = false;
             writeStorage(global.sessionStorage, `${settings.storageKey}.session`, null);
             updateExportButton();
             clearLog();
@@ -1101,7 +1172,7 @@
 
             function showRefusal(text, reason) {
                 isModelRefused = MODEL_REFUSALS.indexOf(reason) >= 0;
-                view.showError(text, isModelRefused);
+                view.showError(text, isModelRefused && hasOtherModel(KIND_REFUSALS.indexOf(reason) >= 0));
             }
 
             try {
@@ -1152,12 +1223,16 @@
                             view.endTool(event.ToolUseId, !!event.IsError, event.DurationMilliseconds, event.Characters, !!event.Truncated);
                             view.activeTool = null;
                             break;
-                        case 'ErrorEvent':
+                        case 'ErrorEvent': {
+                            // A model missing from the list is still the user's own or DiGi's by its name.
+                            const provider = currentProvider() || { Name: state.providerName };
                             view.showError(
-                                errorText(event, currentProvider()),
-                                MODEL_ERRORS.indexOf(event.ErrorCategory) >= 0,
-                                event.ErrorCategory === ERROR_CATEGORY.UpstreamFault ? event.Message : null);
+                                errorText(event, provider),
+                                MODEL_ERRORS.indexOf(event.ErrorCategory) >= 0 && hasOtherModel(event.ErrorCategory === ERROR_CATEGORY.DailyLimit),
+                                errorDetail(event, provider),
+                                event.ErrorCategory === ERROR_CATEGORY.RequestRefused);
                             break;
+                        }
                         case 'TurnCompletedEvent':
                             completed = true;
                             view.complete(event.TurnResult, lastElapsed);
@@ -1319,7 +1394,7 @@
             });
         }
 
-        form.addEventListener('submit', event => {
+        form.addEventListener('submit', async event => {
             event.preventDefault();
             if (state.running) {
                 if (state.abortController) {
@@ -1327,6 +1402,14 @@
                 }
 
                 return;
+            }
+
+            if (state.unread) {
+                // The text stays in the box when the chat cannot be read or is gone: a new chat may run on another model.
+                await restoreSession();
+                if (state.unread || !state.sessionId || state.running) {
+                    return;
+                }
             }
 
             const text = input.value.trim();
@@ -1356,12 +1439,14 @@
         providerSelect.addEventListener('change', () => {
             state.choice++;
             state.providerName = providerSelect.value;
+            writeStorage(global.sessionStorage, choiceKey, state.providerName);
             renderProviders();
             startNewChat();
         });
 
         newButton.addEventListener('click', () => {
             startNewChat();
+            writeStorage(global.sessionStorage, choiceKey, null);
             selectDefault();
             input.focus();
 
@@ -1412,5 +1497,5 @@
         };
     }
 
-    global.DiGiHarnessChat = { create, renderMarkdown, errorText, providerText, isOffered };
+    global.DiGiHarnessChat = { create, renderMarkdown, errorText, errorDetail, providerText, isOffered };
 })(window);
