@@ -1,0 +1,75 @@
+@model DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel
+@{
+    ViewData["Title"] = "Results map";
+    ViewData["Description"] = "The results of one DiGi Node workflow on a map of its buildings.";
+    @* Only the signed-in owner of the workflow sees anything here. *@
+    ViewData["Robots"] = "noindex, nofollow";
+}
+
+@* The page of one workflow's results (DiGi.GIS.WebAPI.UI#105). The script wwwroot/js/results-map.js reads the
+   workflow, its values and the overview from the user/nodes relay routes, draws the map with dot-map.js (the
+   drawing shared with the typology view) and fills the table. Everything read from the service is set as text. *@
+<div class="gis-panel gis-panel-full">
+    <div id="results-page" class="results-page" data-workflow-id="@Model.Id">
+        <div class="gis-card results-head">
+            <div class="results-head-text">
+                <h2 id="results-title" class="results-title">Results map</h2>
+                <p id="results-run" class="results-muted"></p>
+                <p id="results-check" class="results-check" hidden></p>
+            </div>
+            <a class="gis-button gis-button-secondary" href="~/settings/nodes">Back to Jobs</a>
+        </div>
+
+        <p id="results-status" class="results-status" role="status" aria-live="polite">Reading the workflow&hellip;</p>
+
+        <section id="results-overview" class="results-overview" aria-label="Stored results compared with today" hidden></section>
+
+        <section id="results-work" class="gis-card results-map-card" aria-label="Map" hidden>
+            <div class="results-toolbar">
+                <label class="results-value">Value <select id="results-value"></select></label>
+                <button type="button" id="results-adjust" class="gis-button gis-button-secondary" title="Set the ends of the colour scale to the values that have arrived" disabled>Adjust colours</button>
+                <button type="button" id="results-fit" class="gis-button gis-button-secondary">Fit the area</button>
+            </div>
+            <div class="results-layout">
+                <div id="results-viewport" class="results-viewport">
+                    <svg id="results-map" class="results-map" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Buildings of the run coloured by value. The table below holds the same values.">
+                        <g id="results-map-outline"></g>
+                        <g id="results-map-points"></g>
+                        <g id="results-map-marker"></g>
+                    </svg>
+                    <div id="results-map-label" class="results-map-label" hidden></div>
+                </div>
+                <div class="results-side">
+                    <div id="results-legend" class="results-legend"></div>
+                    <div class="results-building" aria-live="polite">
+                        <h3 class="results-card-title">Building</h3>
+                        <p id="results-building-empty" class="results-muted">Select a building on the map or in the table.</p>
+                        <dl id="results-building-list" class="results-list" hidden></dl>
+                        <p id="results-building-links" hidden><a id="results-building-details" class="gis-button" target="_blank" rel="noopener">Building details</a></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="results-table-section" class="gis-card results-table-card" aria-labelledby="results-table-title" hidden>
+            <h3 id="results-table-title" class="results-card-title">Buildings <span id="results-table-count" class="results-muted"></span></h3>
+            @* A windowed grid: only the visible rows are in the page, the spacer keeps the scroll height of all of
+               them. Arrow keys move, Enter selects. *@
+            <div id="results-table" class="results-table" role="grid" tabindex="0" aria-labelledby="results-table-title">
+                <div role="rowgroup">
+                    <div id="results-table-head" class="results-row results-row-head" role="row"></div>
+                </div>
+                <div id="results-table-body" class="results-table-body" role="rowgroup">
+                    <div id="results-table-spacer" class="results-table-spacer">
+                        <div id="results-table-slice" class="results-table-slice"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/dot-map.js" asp-append-version="true"></script>
+    <script src="~/js/results-map.js" asp-append-version="true"></script>
+}

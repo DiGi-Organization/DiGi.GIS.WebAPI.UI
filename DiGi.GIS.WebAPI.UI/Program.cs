@@ -60,6 +60,9 @@ webApplicationBuilder.Services.Configure<DiGi.User.WebAPI.UI.Classes.UserWebAPIU
     DiGi.User.WebAPI.UI.Constants.SettingsTab.Nodes
 ]);
 
+// Show on map of the Nodes tab opens the results map of this site (DiGi.GIS.WebAPI.UI#105).
+webApplicationBuilder.Services.Configure<DiGi.User.WebAPI.UI.Classes.UserWebAPIUIOptions>(userWebAPIUIOptions => userWebAPIUIOptions.ResultsMapUrl = "~/nodes/map");
+
 // One gate for every solar radiation solve on this host: a solve already uses every core, so solves
 // queue instead of running side by side (DiGi-Organization/DiGi.Solar#7). Keyed, so that nothing else
 // resolving a SemaphoreSlim receives it; the background jobs (issue #60) share it with the requests.

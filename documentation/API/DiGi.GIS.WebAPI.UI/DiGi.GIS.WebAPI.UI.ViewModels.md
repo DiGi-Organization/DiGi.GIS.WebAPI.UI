@@ -884,6 +884,133 @@ public DiGi.GIS.WebAPI.UI.Classes.ViewRange? ViewRange { get; }
 #### Property Value
 [ViewRange](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.ViewRange 'DiGi\.GIS\.WebAPI\.UI\.Classes\.ViewRange')
 
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel'></a>
+
+## NodesMapAreaViewModel Class
+
+The name and the code of one county part, as the results map titles its overview with them\.
+
+```csharp
+public class NodesMapAreaViewModel
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → NodesMapAreaViewModel
+### Constructors
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.NodesMapAreaViewModel()'></a>
+
+## NodesMapAreaViewModel\(\) Constructor
+
+Initializes a new instance of the [NodesMapAreaViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.NodesMapAreaViewModel') class\.
+
+```csharp
+public NodesMapAreaViewModel();
+```
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.NodesMapAreaViewModel(string,string)'></a>
+
+## NodesMapAreaViewModel\(string, string\) Constructor
+
+Initializes a new instance of the [NodesMapAreaViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.NodesMapAreaViewModel') class\.
+
+```csharp
+public NodesMapAreaViewModel(string? code, string? name);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.NodesMapAreaViewModel(string,string).code'></a>
+
+`code` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The code of the area\.
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.NodesMapAreaViewModel(string,string).name'></a>
+
+`name` [System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+The name of the area\.
+### Properties
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.Code'></a>
+
+## NodesMapAreaViewModel\.Code Property
+
+Gets the code of the area\.
+
+```csharp
+public string? Code { get; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapAreaViewModel.Name'></a>
+
+## NodesMapAreaViewModel\.Name Property
+
+Gets the name of the area\.
+
+```csharp
+public string? Name { get; }
+```
+
+#### Property Value
+[System\.String](https://learn.microsoft.com/en-us/dotnet/api/system.string 'System\.String')
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel'></a>
+
+## NodesMapViewModel Class
+
+The context of the results map page: the workflow whose values it draws\. Everything else is read by the page's script\.
+
+```csharp
+public class NodesMapViewModel
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → NodesMapViewModel
+### Constructors
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel.NodesMapViewModel()'></a>
+
+## NodesMapViewModel\(\) Constructor
+
+Initializes a new instance of the [NodesMapViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.NodesMapViewModel') class\.
+
+```csharp
+public NodesMapViewModel();
+```
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel.NodesMapViewModel(System.Guid)'></a>
+
+## NodesMapViewModel\(Guid\) Constructor
+
+Initializes a new instance of the [NodesMapViewModel](DiGi.GIS.WebAPI.UI.ViewModels.md#DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel 'DiGi\.GIS\.WebAPI\.UI\.ViewModels\.NodesMapViewModel') class for one workflow\.
+
+```csharp
+public NodesMapViewModel(System.Guid id);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel.NodesMapViewModel(System.Guid).id'></a>
+
+`id` [System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')
+
+The workflow\.
+### Properties
+
+<a name='DiGi.GIS.WebAPI.UI.ViewModels.NodesMapViewModel.Id'></a>
+
+## NodesMapViewModel\.Id Property
+
+Gets the workflow\.
+
+```csharp
+public System.Guid Id { get; }
+```
+
+#### Property Value
+[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')
+
 <a name='DiGi.GIS.WebAPI.UI.ViewModels.OrtoDatasViewModel'></a>
 
 ## OrtoDatasViewModel Class

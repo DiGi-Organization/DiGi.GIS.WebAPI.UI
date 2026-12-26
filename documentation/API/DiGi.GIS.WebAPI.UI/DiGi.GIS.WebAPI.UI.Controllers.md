@@ -1723,6 +1723,89 @@ public Microsoft.AspNetCore.Mvc.IActionResult Start();
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') result\.
 
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController'></a>
+
+## NodesMapController Class
+
+Provides the results map of a DiGi Node workflow \(DiGi\.GIS\.WebAPI\.UI\#105\): every building of its county parts as a dot coloured by a value the workflow calculated, a table of the same values, and the overview of out\-of\-date results\.
+
+The workflow, its values and the overview are read by the page's script from the `user/nodes` relay routes of this host, with the visitor's own session: nothing of them passes through this controller.
+
+```csharp
+public class NodesMapController : Microsoft.AspNetCore.Mvc.Controller
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → [Microsoft\.AspNetCore\.Mvc\.ControllerBase](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controllerbase 'Microsoft\.AspNetCore\.Mvc\.ControllerBase') → [Microsoft\.AspNetCore\.Mvc\.Controller](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controller 'Microsoft\.AspNetCore\.Mvc\.Controller') → NodesMapController
+### Constructors
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.NodesMapController(System.Net.Http.IHttpClientFactory)'></a>
+
+## NodesMapController\(IHttpClientFactory\) Constructor
+
+Initializes a new instance of the [NodesMapController](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.NodesMapController 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.NodesMapController') class\.
+
+```csharp
+public NodesMapController(System.Net.Http.IHttpClientFactory httpClientFactory);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.NodesMapController(System.Net.Http.IHttpClientFactory).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory of the clients the area lookup reads with\.
+### Methods
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.GetAreaAsync(int,System.Threading.CancellationToken)'></a>
+
+## NodesMapController\.GetAreaAsync\(int, CancellationToken\) Method
+
+Reads the name and the code of one county part, which the map titles its overview with\. The same public GIS data every page of the site shows\.
+
+```csharp
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> GetAreaAsync(int id, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.GetAreaAsync(int,System.Threading.CancellationToken).id'></a>
+
+`id` [System\.Int32](https://learn.microsoft.com/en-us/dotnet/api/system.int32 'System\.Int32')
+
+The county part\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.GetAreaAsync(int,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+A [System\.Threading\.Tasks\.Task&lt;&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1') holding the area, a 400 Bad Request for an invalid identifier, or a 404 Not Found when the service answered nothing\.
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.Map(System.Nullable_System.Guid_)'></a>
+
+## NodesMapController\.Map\(Nullable\<Guid\>\) Method
+
+Renders the results map of one workflow\.
+
+Only the signed-in owner of a workflow can read it, so a visitor without a session is sent to sign in and back.
+
+```csharp
+public Microsoft.AspNetCore.Mvc.IActionResult Map(System.Nullable<System.Guid> id);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.Map(System.Nullable_System.Guid_).id'></a>
+
+`id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
+
+The workflow\.
+
+#### Returns
+[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the page, a 400 Bad Request without an identifier, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+
 <a name='DiGi.GIS.WebAPI.UI.Controllers.OccupancyDataController'></a>
 
 ## OccupancyDataController Class

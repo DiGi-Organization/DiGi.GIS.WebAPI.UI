@@ -4211,3 +4211,352 @@ body.ortodata-epoch-open {
         min-height: 44px;
     }
 }
+
+/* Results map of a DiGi Node workflow (Views/NodesMap/View.cshtml, results-map.js, DiGi.GIS.WebAPI.UI#105). The map
+   is drawn by dot-map.js, the same drawing the typology view uses, under the results- class prefix. */
+.results-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+    /* The page shows and hides its parts by the hidden attribute, which several display rules below would beat. */
+    .results-page [hidden] {
+        display: none !important;
+    }
+
+    .results-page .gis-card {
+        margin: 0;
+    }
+
+.results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.results-title {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.results-head-text p {
+    margin: 4px 0 0 0;
+}
+
+.results-muted {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.results-check {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.results-check-rejected {
+    color: var(--danger-color);
+}
+
+.results-status {
+    margin: 0;
+}
+
+.results-card-title {
+    margin: 0 0 8px 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.results-overview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.results-overview-card {
+    flex: 1 1 320px;
+    max-width: 560px;
+}
+
+.results-list {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0 0 10px 0;
+    font-size: 0.9rem;
+}
+
+    .results-list dt {
+        color: var(--text-muted);
+        overflow-wrap: anywhere;
+    }
+
+    .results-list dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .results-list.results-counts dd .results-muted,
+    .results-list.results-counts dd .results-unknown {
+        margin-left: 12px;
+    }
+
+.results-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+    .results-actions .gis-button[aria-disabled="true"] {
+        background-color: var(--border-color);
+        border-color: #bbb;
+        cursor: not-allowed;
+    }
+
+.results-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.results-layout {
+    display: flex;
+    gap: 16px;
+}
+
+.results-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: clamp(320px, 65vh, 760px);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #171a21;
+}
+
+.results-side {
+    flex: 0 0 300px;
+    min-width: 0;
+}
+
+.results-legend {
+    margin-bottom: 16px;
+}
+
+.results-legend-bar {
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border-color);
+}
+
+.results-legend-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+}
+
+.results-legend-states {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+    font-size: 0.85rem;
+}
+
+    .results-legend-states li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+.results-swatch {
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.results-swatch-waiting {
+    background: #6e737c;
+}
+
+.results-swatch-failed {
+    border: 3px solid #e83fbf;
+}
+
+.results-map {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    --results-point-scale: 1;
+    cursor: grab;
+    touch-action: none;
+}
+
+    .results-map.results-map-panning {
+        cursor: grabbing;
+    }
+
+.results-map-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+}
+
+.results-viewport-canvas .results-map-canvas {
+    display: block;
+}
+
+.results-outline {
+    fill: rgba(255, 255, 255, 0.04);
+    stroke: #4da3ff;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
+.results-point {
+    cursor: pointer;
+    r: calc(0.7px * var(--results-point-scale));
+}
+
+/* Finished dots take their group's fill; waiting ones are grey and failed ones hollow, so the three differ without
+   colour. The canvas mode reads these rules from the groups. */
+.results-point-group.results-point-waiting {
+    fill: #6e737c;
+}
+
+.results-point-group.results-point-failed {
+    fill: none;
+    stroke: #ff4fd8;
+}
+
+    .results-point-group.results-point-failed .results-point {
+        r: calc(1.6px * var(--results-point-scale));
+        stroke-width: 1.25;
+        vector-effect: non-scaling-stroke;
+        pointer-events: all;
+    }
+
+.results-point-marker {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+    r: calc(4px * var(--results-point-scale));
+}
+
+.results-map-label {
+    position: absolute;
+    padding: 4px 8px;
+    background: rgba(0, 0, 0, 0.75);
+    color: #ffffff;
+    font-family: monospace;
+    font-size: 12px;
+    border-radius: 4px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 2;
+}
+
+.results-table {
+    border: 1px solid var(--border-color-light);
+    border-radius: 4px;
+    font-size: 0.85rem;
+}
+
+/* The head keeps the same scrollbar gutter as the body, so the columns line up. */
+.results-table > [role="rowgroup"]:first-child {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.results-table-body {
+    height: 360px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.results-table-spacer {
+    position: relative;
+    overflow: hidden;
+}
+
+.results-table-slice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+}
+
+.results-row {
+    display: grid;
+    height: 30px;
+    align-items: center;
+}
+
+.results-row-head {
+    font-weight: 600;
+}
+
+.results-table-body .results-row {
+    cursor: pointer;
+}
+
+    .results-table-body .results-row:hover {
+        background: var(--bg-table-hover);
+    }
+
+    .results-table-body .results-row[aria-selected="true"] {
+        background: var(--primary-light);
+    }
+
+.results-table:focus .results-row-active {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+.results-cell {
+    padding: 0 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.results-sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .results-layout {
+        flex-direction: column;
+    }
+
+    .results-viewport {
+        height: clamp(300px, 60vh, 560px);
+    }
+
+    .results-side {
+        flex: 0 0 auto;
+    }
+
+    .results-sort {
+        min-height: 30px;
+    }
+}
