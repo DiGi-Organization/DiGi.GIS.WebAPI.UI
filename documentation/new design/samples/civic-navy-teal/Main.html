@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic - Home</title>
+
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f4f7fa}
+a{color:#20466b}a:hover{color:#2a736e}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #5fb3ad;outline-offset:2px}
+</style>
+
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Source Sans 3', 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.5; color: #14263a; background: #f4f7fa; ">
+<header style="background: #ffffff; border-bottom: 1px solid #d3dde6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; padding: 12px 40px">
+<a href="Main.html" style="display: flex"><img src="img/logo.png" alt="GIS DigiProject, home" style="height: 48px; width: auto; display: block"></a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; flex: 1 1 0; min-width: min(100%, 300px); gap: 0 4px"><a href="A-Areas.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">Areas</a><a href="A-Search.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">Buildings</a><a href="A-Viewer.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">3D Viewer</a><a href="A-Terrain.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">Terrain</a><a href="A-Define.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">Typology</a><a href="A-Radio.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">Communication</a><a href="A-About.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 16px; font-weight: 500; color: #14263a; text-decoration: none; white-space: nowrap; box-shadow: none">About</a></nav>
+<a href="A-Login.html" style="display: flex; align-items: center; min-height: 42px; padding: 0 20px; border: 1px solid #20466b; border-radius: 6px; background: #ffffff; color: #20466b; font-weight: 600; font-size: 16px; text-decoration: none">Log in</a>
+</div>
+</header>
+<main style="flex: 1">
+<section style="background: #ffffff; border-bottom: 1px solid #d3dde6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 40px 72px; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 48px 40px">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: clamp(38px, 3.6vw, 52px); line-height: 1.08; font-weight: 700; letter-spacing: -0.015em; color: #20466b; text-wrap: balance">Building data for Poland, address by address</h1>
+<p style="margin: 0; max-width: 34em; font-size: 19px; color: #4d6276">Type a street and locality. Misspellings and missing diacritics are tolerated; add a house number to narrow the list.</p>
+<form style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 8px">
+<label style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; font-weight: 600">Address<input type="text" placeholder="e.g. Marszałkowska, Warszawa" style="min-height: 52px; box-sizing: border-box; width: 100%; padding: 0 16px; border: 1px solid #8297aa; border-radius: 6px; background: #ffffff; font: 400 18px 'Source Sans 3', 'Segoe UI', sans-serif; color: #14263a"></label>
+<label style="flex: 0 0 96px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; font-weight: 600">No.<input type="text" style="min-height: 52px; box-sizing: border-box; width: 100%; padding: 0 16px; border: 1px solid #8297aa; border-radius: 6px; background: #ffffff; font: 400 18px 'Source Sans 3', 'Segoe UI', sans-serif; color: #14263a"></label>
+<a href="A-Search.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; box-sizing: border-box; padding: 0 28px; border-radius: 6px; background: #20466b; color: #ffffff; font-size: 18px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; "><circle cx="11" cy="11" r="7"/><path d="m21 21-4.300-4.300"/></svg>Find</a>
+</form>
+<p style="margin: 0; font-size: 17px; color: #4d6276">Or <a href="A-Areas.html">browse administrative areas</a>: voivodeships, counties, municipalities and every building in them.</p>
+</div>
+<div style="flex: 1 1 480px; min-width: 0"><img src="img/a-poland.svg" alt="Map of Poland divided into 16 voivodeships, mazowieckie selected" style="display: block; width: 100%; height: auto; aspect-ratio: 640 / 600"></div>
+</div>
+</section>
+<section aria-labelledby="tools" style="max-width: 1280px; margin: 0 auto; padding: 48px 40px 64px; box-sizing: border-box">
+<h2 id="tools" style="margin: 0 0 20px; font-size: 28px; line-height: 1.2; font-weight: 700; color: #20466b">Tools</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1px; background: #d3dde6; border: 1px solid #d3dde6; border-radius: 8px; overflow: hidden">
+<a href="A-Areas.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.500z"/><path d="M9 4v13M15 6.500v13"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">Administrative Areas</span><span style="font-size: 16px; color: #4d6276">Browse voivodeships, counties and municipalities, down to every building in them.</span></span>
+</a>
+<a href="A-Search.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M4 21V5l9-2v18M13 9l7 2v10M2 21h20"/><path d="M8 8v0M8 12v0M8 16v0"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">Buildings</span><span style="font-size: 16px; color: #4d6276">Find a building by address and read its spatial and architectural attributes.</span></span>
+</a>
+<a href="A-Viewer.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m12 3 8 4.500v9L12 21l-8-4.500v-9z"/><path d="m4 7.500 8 4.500 8-4.500M12 12v9"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">3D Viewer</span><span style="font-size: 16px; color: #4d6276">Render buildings and their surroundings in 3D, with solar radiation on walls and roofs.</span></span>
+</a>
+<a href="A-Terrain.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m2 19 6.500-11 4 6.500L15 11l7 8z"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">Terrain</span><span style="font-size: 16px; color: #4d6276">Reconstruct the ground surface of an area from stored elevation points.</span></span>
+</a>
+<a href="A-Define.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m12 3 8.500 4.250L12 11.500 3.500 7.250z"/><path d="m3.500 12.250 8.500 4.250 8.500-4.250M3.500 16.750 12 21l8.500-4.250"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">Typology</span><span style="font-size: 16px; color: #4d6276">Classify the buildings of an area by chaining data columns into rules and colours.</span></span>
+</a>
+<a href="A-Radio.html" style="display: flex; gap: 18px; padding: 26px 28px; background: #ffffff; color: #14263a; text-decoration: none">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2a736e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M12 11v10M8.500 21h7"/><circle cx="12" cy="9" r="1.600"/><path d="M7.800 13.200a6 6 0 0 1 0-8.400M16.200 4.800a6 6 0 0 1 0 8.400M5 16a10 10 0 0 1 0-14M19 2a10 10 0 0 1 0 14"/></svg>
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600; color: #20466b">Communication</span><span style="font-size: 16px; color: #4d6276">Analyse radio communication between antennas placed in a 3D district model.</span></span>
+</a></div>
+</section>
+</main>
+<footer style="border-top: 1px solid #d3dde6; background: #ffffff">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 20px 40px; font-size: 15px; color: #4d6276">
+<img src="img/digiproject-logo.png" alt="DigiProject" style="height: 30px; width: auto; display: block">
+<span>Copyright © 2026 DigiProject. Designed by <a href="mailto:digiproject@digiproject.uk">DigiProject team</a></span>
+</div>
+</footer></div>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

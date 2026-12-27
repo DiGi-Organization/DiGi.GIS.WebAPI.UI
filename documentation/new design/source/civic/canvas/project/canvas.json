@@ -1,0 +1,300 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-27T18:08:42Z"
+ },
+ "title": "DiGi GIS redesign: Civic",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Home",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Areas.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1300,
+   "title": "Administrative areas",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Area.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1190,
+   "title": "One area",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Search.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Find a building",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-List.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1260,
+   "title": "Buildings of an area",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Building.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 1330,
+   "title": "Building",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Data.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 2340,
+   "title": "Detailed data",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Weather.dc.html": {
+   "x": 10640,
+   "y": 0,
+   "w": 1440,
+   "h": 1620,
+   "title": "Weather",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Viewer.dc.html": {
+   "x": 0,
+   "y": 3240,
+   "w": 1440,
+   "h": 1170,
+   "title": "3D Viewer, start",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Scene.dc.html": {
+   "x": 1520,
+   "y": 3240,
+   "w": 1440,
+   "h": 1000,
+   "title": "3D Viewer, scene",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Terrain.dc.html": {
+   "x": 3040,
+   "y": 3240,
+   "w": 1440,
+   "h": 1200,
+   "title": "Terrain, start",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Relief.dc.html": {
+   "x": 4560,
+   "y": 3240,
+   "w": 1440,
+   "h": 930,
+   "title": "Terrain, scene",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Radio.dc.html": {
+   "x": 6080,
+   "y": 3240,
+   "w": 1440,
+   "h": 920,
+   "title": "Communication, start",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-RadioScene.dc.html": {
+   "x": 7600,
+   "y": 3240,
+   "w": 1440,
+   "h": 930,
+   "title": "Communication, scene",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Define.dc.html": {
+   "x": 9120,
+   "y": 3240,
+   "w": 1440,
+   "h": 1170,
+   "title": "Typology, definition",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Typology.dc.html": {
+   "x": 10640,
+   "y": 3240,
+   "w": 1440,
+   "h": 1330,
+   "title": "Typology, map",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Results.dc.html": {
+   "x": 12160,
+   "y": 3240,
+   "w": 1440,
+   "h": 1700,
+   "title": "Results map",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Login.dc.html": {
+   "x": 0,
+   "y": 5840,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign in",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Ortho.dc.html": {
+   "x": 1520,
+   "y": 5840,
+   "w": 1440,
+   "h": 1200,
+   "title": "Orto Data",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Shape.dc.html": {
+   "x": 3040,
+   "y": 5840,
+   "w": 1440,
+   "h": 1100,
+   "title": "Building Shape",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Assistant.dc.html": {
+   "x": 4560,
+   "y": 5840,
+   "w": 1440,
+   "h": 1070,
+   "title": "GIS Assistant",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Settings.dc.html": {
+   "x": 6080,
+   "y": 5840,
+   "w": 1440,
+   "h": 1160,
+   "title": "Settings, account",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Integrations.dc.html": {
+   "x": 7600,
+   "y": 5840,
+   "w": 1440,
+   "h": 1570,
+   "title": "Settings, integrations",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Nodes.dc.html": {
+   "x": 9120,
+   "y": 5840,
+   "w": 1440,
+   "h": 1880,
+   "title": "Settings, nodes",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-Download.dc.html": {
+   "x": 10640,
+   "y": 5840,
+   "w": 1440,
+   "h": 1960,
+   "title": "Download DiGi Node",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "A-About.dc.html": {
+   "x": 12160,
+   "y": 5840,
+   "w": 1440,
+   "h": 940,
+   "title": "About",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-Areas.dc.html",
+  "A-Area.dc.html",
+  "A-Search.dc.html",
+  "A-List.dc.html",
+  "A-Building.dc.html",
+  "A-Data.dc.html",
+  "A-Weather.dc.html",
+  "A-Viewer.dc.html",
+  "A-Scene.dc.html",
+  "A-Terrain.dc.html",
+  "A-Relief.dc.html",
+  "A-Radio.dc.html",
+  "A-RadioScene.dc.html",
+  "A-Define.dc.html",
+  "A-Typology.dc.html",
+  "A-Results.dc.html",
+  "A-Login.dc.html",
+  "A-Ortho.dc.html",
+  "A-Shape.dc.html",
+  "A-Assistant.dc.html",
+  "A-Settings.dc.html",
+  "A-Integrations.dc.html",
+  "A-Nodes.dc.html",
+  "A-Download.dc.html",
+  "A-About.dc.html"
+ ],
+ "notes": {
+  "titleA": {
+   "x": 0,
+   "y": -720,
+   "text": "1. Browse and data",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "titleTools": {
+   "x": 0,
+   "y": 2520,
+   "text": "2. 3D, maps and tools",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "titleAccount": {
+   "x": 0,
+   "y": 5120,
+   "text": "3. Signed in and account",
+   "kind": "title1",
+   "maxW": 4480
+  }
+ },
+ "designSystems": []
+}

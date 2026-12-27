@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mazowieckie - GIS System</title>
+    <meta name="description" content="View details, spatial boundaries, and nested items for administrative area mazowieckie." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://gis.digiproject.uk/administrativeareal2D/administrativeareal2Dreferencesbyid" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="mazowieckie - GIS System" />
+    <meta property="og:description" content="View details, spatial boundaries, and nested items for administrative area mazowieckie." />
+    <meta property="og:url" content="http://gis.digiproject.uk/administrativeareal2D/administrativeareal2Dreferencesbyid" />
+    <meta property="og:image" content="https://digiproject.uk/images/og-share-image.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:title" content="mazowieckie - GIS System" />
+    <meta property="twitter:description" content="View details, spatial boundaries, and nested items for administrative area mazowieckie." />
+    <meta property="twitter:image" content="https://digiproject.uk/images/og-share-image.png" />
+
+    <link rel="stylesheet" href="/css/digi-web.css?v=Ea4M3yMyk6Tn7lsKMINtxMkE3M9uGlR3IW7P3RT9IKY" />
+    <link rel="stylesheet" href="/css/gltf-viewer.css?v=ixbHaqY4Nel7EVSxEJkvpZBAuQsADEzvTgWARM1iyyM" />
+    <link rel="stylesheet" href="/css/gis-theme.css?v=YUjSpnLKsM5P2FVt5M74dD3Oddb-p5GW024UImUILfI" />
+    <script>
+        window.AppBaseUrl = '/';
+    </script>
+</head>
+<body class="gis-app-body">
+        <script>
+            (function () {
+                'use strict';
+                try {
+                    if (window.localStorage.getItem('gis-layout-collapsed') === 'true') {
+                        document.body.classList.add('gis-layout-collapsed');
+                    }
+                } catch (error) {
+                    // Blocked or private storage: keep the default (visible) layout.
+                }
+            })();
+        </script>
+        <header class="gis-header">
+            <div class="gis-header-container">
+                <a href="/" class="gis-logo-link">
+                    <img src="/images/logo.png" alt="GIS Logo" class="gis-header-logo" />
+                </a>
+                <nav class="gis-nav">
+                    
+
+                    <a id="gis-user-login" class="gis-nav-toggle gis-nav-toggle-wide" href="/login?returnUrl=%2Fadministrativeareal2D%2Fadministrativeareal2Dreferencesbyid%3Fid%3D42707">Log in</a>
+                    <button type="button" id="gis-user-toggle" class="gis-nav-toggle gis-nav-toggle-wide" aria-expanded="false" aria-controls="gis-user-menu" hidden="hidden">
+                        Profile
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div id="gis-user-menu" class="gis-nav-menu" hidden>
+                        <div class="gis-nav-menu-identity">
+                            <span id="gis-user-name" class="fw-bold"></span>
+                            <span id="gis-user-email" class="text-muted"></span>
+                        </div>
+                        <div class="gis-nav-menu-separator"></div>
+                        <a id="gis-user-settings" href="/settings" class="gis-nav-link">Settings</a>
+                        <a id="gis-user-logout" href="#" class="gis-nav-link">Log out</a>
+                    </div>
+                    <button type="button" id="gis-nav-toggle" class="gis-nav-toggle" aria-label="Open navigation menu" aria-haspopup="true" aria-expanded="false" aria-controls="gis-nav-menu">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-hidden="true">
+                            <line x1="4" x2="20" y1="6" y2="6" />
+                            <line x1="4" x2="20" y1="12" y2="12" />
+                            <line x1="4" x2="20" y1="18" y2="18" />
+                        </svg>
+                    </button>
+                    <div id="gis-nav-menu" class="gis-nav-menu" role="menu" hidden>
+                        <a href="/administrativeareal2D" role="menuitem" class="gis-nav-link active">Administrative Areas</a>
+                        <a href="/building2D" role="menuitem" class="gis-nav-link ">Buildings</a>
+                        <a href="/communication" role="menuitem" class="gis-nav-link ">Communication</a>
+                        <a href="/buildingmodel" role="menuitem" class="gis-nav-link ">3D Viewer</a>
+                        <a href="/terrain" role="menuitem" class="gis-nav-link ">Terrain</a>
+                        <a href="/typology" role="menuitem" class="gis-nav-link ">Typology</a>
+                        <a href="/about" role="menuitem" class="gis-nav-link ">About</a>
+                    </div>
+                </nav>
+            </div>
+        </header>
+        <button type="button" id="gis-layout-toggle" class="gis-layout-toggle" aria-label="Toggle header and footer" title="Toggle header and footer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gis-layout-toggle-icon">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+        </button>
+    <main class="gis-content-wrapper">
+        
+
+
+
+<div class="gis-table-container">
+
+    <div class="gis-main-content">
+        <div class="gis-info-section">
+            <h2 class="gis-title">Administrative Area</h2>
+                <div class="gis-info-row">
+                    <span class="gis-info-label">Name:</span>
+                    <span class="gis-info-value">mazowieckie</span>
+                </div>
+                <div class="gis-info-row">
+                    <span class="gis-info-label">Code:</span>
+                    <span>
+                        <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=42707" class="btn-buildings btn-active btn-xs">
+                            14
+                        </a>
+                    </span>
+                </div>
+                <div class="gis-info-row">
+                    <span class="gis-info-label">Type:</span>
+                    <span class="gis-info-value">voivodeship (province)</span>
+                </div>
+                <div class="gis-info-row">
+                    <span class="gis-info-label">Buildings:</span>
+                    <span>
+                            <button class="btn-buildings btn-disabled" disabled>Buildings</button>
+                    </span>
+                </div>
+        </div>
+
+        <div class="gis-visual-side">
+            <div id="svg-wrapper">
+                <svg id="mainCanvas" width="300" height="300" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="gis-path-breadcrumb">
+                <div class="breadcrumb-item-wrapper">
+                    <span>Polska</span>
+
+                    <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=42706" class="btn-buildings btn-active btn-xs">
+                       10
+                    </a>
+                </div>
+                    <span class="breadcrumb-separator">&gt;</span>
+                <div class="breadcrumb-item-wrapper">
+                    <span>mazowieckie</span>
+
+                    <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=42707" class="btn-buildings btn-active btn-xs">
+                       14
+                    </a>
+                </div>
+    </div>
+
+        <table class="gis-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Buildings</th>
+                    <th>Orto Datas Coverage</th>
+                </tr>
+            </thead>
+            <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>bia&#x142;obrzeski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=42704" onmouseenter="handleMouseEnter('42704')" onmouseleave="handleMouseLeave('42704', '42707')" class="btn-buildings btn-active btn-sm">
+                                1401
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=42704" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-42704" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-42704" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>ciechanowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=43115" onmouseenter="handleMouseEnter('43115')" onmouseleave="handleMouseLeave('43115', '42707')" class="btn-buildings btn-active btn-sm">
+                                1402
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=43115" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-43115" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-43115" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>garwoli&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=43124" onmouseenter="handleMouseEnter('43124')" onmouseleave="handleMouseLeave('43124', '42707')" class="btn-buildings btn-active btn-sm">
+                                1403
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=43124" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-43124" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-43124" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>gostyni&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=43895" onmouseenter="handleMouseEnter('43895')" onmouseleave="handleMouseLeave('43895', '42707')" class="btn-buildings btn-active btn-sm">
+                                1404
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=43895" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-43895" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-43895" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>grodziski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=44071" onmouseenter="handleMouseEnter('44071')" onmouseleave="handleMouseLeave('44071', '42707')" class="btn-buildings btn-active btn-sm">
+                                1405
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=44071" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-44071" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-44071" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td>gr&#xF3;jecki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=44540" onmouseenter="handleMouseEnter('44540')" onmouseleave="handleMouseLeave('44540', '42707')" class="btn-buildings btn-active btn-sm">
+                                1406
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=44540" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-44540" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-44540" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>7</td>
+                        <td>kozienicki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=44893" onmouseenter="handleMouseEnter('44893')" onmouseleave="handleMouseLeave('44893', '42707')" class="btn-buildings btn-active btn-sm">
+                                1407
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=44893" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-44893" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-44893" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>8</td>
+                        <td>legionowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=44903" onmouseenter="handleMouseEnter('44903')" onmouseleave="handleMouseLeave('44903', '42707')" class="btn-buildings btn-active btn-sm">
+                                1408
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=44903" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-44903" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-44903" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>9</td>
+                        <td>lipski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=45015" onmouseenter="handleMouseEnter('45015')" onmouseleave="handleMouseLeave('45015', '42707')" class="btn-buildings btn-active btn-sm">
+                                1409
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=45015" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-45015" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-45015" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>10</td>
+                        <td>&#x142;osicki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=45398" onmouseenter="handleMouseEnter('45398')" onmouseleave="handleMouseLeave('45398', '42707')" class="btn-buildings btn-active btn-sm">
+                                1410
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=45398" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-45398" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-45398" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>11</td>
+                        <td>m. Ostro&#x142;&#x119;ka</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55290" onmouseenter="handleMouseEnter('55290')" onmouseleave="handleMouseLeave('55290', '42707')" class="btn-buildings btn-active btn-sm">
+                                1461
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55290" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55290" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55290" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>12</td>
+                        <td>m. P&#x142;ock</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55303" onmouseenter="handleMouseEnter('55303')" onmouseleave="handleMouseLeave('55303', '42707')" class="btn-buildings btn-active btn-sm">
+                                1462
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55303" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55303" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55303" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>13</td>
+                        <td>m. Radom</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55331" onmouseenter="handleMouseEnter('55331')" onmouseleave="handleMouseLeave('55331', '42707')" class="btn-buildings btn-active btn-sm">
+                                1463
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55331" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55331" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55331" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>14</td>
+                        <td>m. Siedlce</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55408" onmouseenter="handleMouseEnter('55408')" onmouseleave="handleMouseLeave('55408', '42707')" class="btn-buildings btn-active btn-sm">
+                                1464
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55408" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55408" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55408" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>15</td>
+                        <td>m. St. Warszawa</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55417" onmouseenter="handleMouseEnter('55417')" onmouseleave="handleMouseLeave('55417', '42707')" class="btn-buildings btn-active btn-sm">
+                                1465
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55417" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55417" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55417" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>16</td>
+                        <td>makowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=45905" onmouseenter="handleMouseEnter('45905')" onmouseleave="handleMouseLeave('45905', '42707')" class="btn-buildings btn-active btn-sm">
+                                1411
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=45905" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-45905" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-45905" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>17</td>
+                        <td>mi&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=46374" onmouseenter="handleMouseEnter('46374')" onmouseleave="handleMouseLeave('46374', '42707')" class="btn-buildings btn-active btn-sm">
+                                1412
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=46374" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-46374" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-46374" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>18</td>
+                        <td>m&#x142;awski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=46401" onmouseenter="handleMouseEnter('46401')" onmouseleave="handleMouseLeave('46401', '42707')" class="btn-buildings btn-active btn-sm">
+                                1413
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=46401" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-46401" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-46401" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>19</td>
+                        <td>nowodworski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=46769" onmouseenter="handleMouseEnter('46769')" onmouseleave="handleMouseLeave('46769', '42707')" class="btn-buildings btn-active btn-sm">
+                                1414
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=46769" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-46769" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-46769" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>20</td>
+                        <td>ostro&#x142;&#x119;cki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=47031" onmouseenter="handleMouseEnter('47031')" onmouseleave="handleMouseLeave('47031', '42707')" class="btn-buildings btn-active btn-sm">
+                                1415
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=47031" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-47031" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-47031" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>21</td>
+                        <td>ostrowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=47924" onmouseenter="handleMouseEnter('47924')" onmouseleave="handleMouseLeave('47924', '42707')" class="btn-buildings btn-active btn-sm">
+                                1416
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=47924" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-47924" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-47924" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>22</td>
+                        <td>otwocki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=48185" onmouseenter="handleMouseEnter('48185')" onmouseleave="handleMouseLeave('48185', '42707')" class="btn-buildings btn-active btn-sm">
+                                1417
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=48185" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-48185" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-48185" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>23</td>
+                        <td>piaseczy&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=48500" onmouseenter="handleMouseEnter('48500')" onmouseleave="handleMouseLeave('48500', '42707')" class="btn-buildings btn-active btn-sm">
+                                1418
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=48500" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-48500" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-48500" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>24</td>
+                        <td>p&#x142;ocki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=48524" onmouseenter="handleMouseEnter('48524')" onmouseleave="handleMouseLeave('48524', '42707')" class="btn-buildings btn-active btn-sm">
+                                1419
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=48524" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-48524" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-48524" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>25</td>
+                        <td>p&#x142;o&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=49654" onmouseenter="handleMouseEnter('49654')" onmouseleave="handleMouseLeave('49654', '42707')" class="btn-buildings btn-active btn-sm">
+                                1420
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=49654" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-49654" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-49654" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>26</td>
+                        <td>pruszkowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=49773" onmouseenter="handleMouseEnter('49773')" onmouseleave="handleMouseLeave('49773', '42707')" class="btn-buildings btn-active btn-sm">
+                                1421
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=49773" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-49773" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-49773" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>27</td>
+                        <td>przasnyski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=50136" onmouseenter="handleMouseEnter('50136')" onmouseleave="handleMouseLeave('50136', '42707')" class="btn-buildings btn-active btn-sm">
+                                1422
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=50136" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-50136" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-50136" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>28</td>
+                        <td>przysuski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=50427" onmouseenter="handleMouseEnter('50427')" onmouseleave="handleMouseLeave('50427', '42707')" class="btn-buildings btn-active btn-sm">
+                                1423
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=50427" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-50427" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-50427" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>29</td>
+                        <td>pu&#x142;tuski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=50750" onmouseenter="handleMouseEnter('50750')" onmouseleave="handleMouseLeave('50750', '42707')" class="btn-buildings btn-active btn-sm">
+                                1424
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=50750" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-50750" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-50750" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>30</td>
+                        <td>radomski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=50764" onmouseenter="handleMouseEnter('50764')" onmouseleave="handleMouseLeave('50764', '42707')" class="btn-buildings btn-active btn-sm">
+                                1425
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=50764" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-50764" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-50764" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>31</td>
+                        <td>siedlecki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=51904" onmouseenter="handleMouseEnter('51904')" onmouseleave="handleMouseLeave('51904', '42707')" class="btn-buildings btn-active btn-sm">
+                                1426
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=51904" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-51904" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-51904" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>32</td>
+                        <td>sierpecki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=51909" onmouseenter="handleMouseEnter('51909')" onmouseleave="handleMouseLeave('51909', '42707')" class="btn-buildings btn-active btn-sm">
+                                1427
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=51909" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-51909" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-51909" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>33</td>
+                        <td>sochaczewski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=52672" onmouseenter="handleMouseEnter('52672')" onmouseleave="handleMouseLeave('52672', '42707')" class="btn-buildings btn-active btn-sm">
+                                1428
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=52672" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-52672" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-52672" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>34</td>
+                        <td>soko&#x142;owski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=53116" onmouseenter="handleMouseEnter('53116')" onmouseleave="handleMouseLeave('53116', '42707')" class="btn-buildings btn-active btn-sm">
+                                1429
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=53116" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-53116" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-53116" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>35</td>
+                        <td>szyd&#x142;owiecki</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=53251" onmouseenter="handleMouseEnter('53251')" onmouseleave="handleMouseLeave('53251', '42707')" class="btn-buildings btn-active btn-sm">
+                                1430
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=53251" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-53251" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-53251" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>36</td>
+                        <td>warszawski zachodni</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=53477" onmouseenter="handleMouseEnter('53477')" onmouseleave="handleMouseLeave('53477', '42707')" class="btn-buildings btn-active btn-sm">
+                                1432
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=53477" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-53477" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-53477" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>37</td>
+                        <td>w&#x119;growski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=53491" onmouseenter="handleMouseEnter('53491')" onmouseleave="handleMouseLeave('53491', '42707')" class="btn-buildings btn-active btn-sm">
+                                1433
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=53491" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-53491" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-53491" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>38</td>
+                        <td>wo&#x142;omi&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=54162" onmouseenter="handleMouseEnter('54162')" onmouseleave="handleMouseLeave('54162', '42707')" class="btn-buildings btn-active btn-sm">
+                                1434
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=54162" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-54162" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-54162" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>39</td>
+                        <td>wyszkowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=54166" onmouseenter="handleMouseEnter('54166')" onmouseleave="handleMouseLeave('54166', '42707')" class="btn-buildings btn-active btn-sm">
+                                1435
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=54166" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-54166" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-54166" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>40</td>
+                        <td>&#x17C;uromi&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=54838" onmouseenter="handleMouseEnter('54838')" onmouseleave="handleMouseLeave('54838', '42707')" class="btn-buildings btn-active btn-sm">
+                                1437
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=54838" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-54838" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-54838" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>41</td>
+                        <td>zwole&#x144;ski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=54480" onmouseenter="handleMouseEnter('54480')" onmouseleave="handleMouseLeave('54480', '42707')" class="btn-buildings btn-active btn-sm">
+                                1436
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=54480" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-54480" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-54480" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>42</td>
+                        <td>&#x17C;yrardowski</td>
+                        <td>
+                            <a href="/administrativeareal2D/administrativeareal2Dreferencesbyid?id=55077" onmouseenter="handleMouseEnter('55077')" onmouseleave="handleMouseLeave('55077', '42707')" class="btn-buildings btn-active btn-sm">
+                                1438
+                            </a>
+                        </td>
+                        <td>
+                                 <a href="/building2D/building2Dreferencesbyadministrativeareal2Did?administrativeareal2Did=55077" class="btn-buildings btn-active">Buildings</a>
+                        </td>
+                        <td>
+                            <div class="coverage-wrapper">
+                                <span id="text-coverage-55077" class="coverage-text">Loading...</span>
+                                <div class="coverage-container">
+                                    <div id="bar-coverage-55077" class="coverage-bar"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+            </tbody>
+        </table>
+</div>
+
+
+    </main>
+        <footer class="gis-footer">
+            <div class="gis-footer-container">
+                <div class="gis-footer-left">
+                    <a href="https://digiproject.uk" class="gis-footer-logo-link">
+                        <img src="/images/digiproject-logo.png" alt="DigiProject Logo" class="gis-footer-logo" />
+                    </a>
+                </div>
+                <div class="gis-footer-center">
+                    <span class="gis-footer-copyright">
+                        Copyright @ 2026 - DigiProject. Designed by <a href="/cdn-cgi/l/email-protection#d9bdb0beb0a9abb6b3bcbaad99bdb0beb0a9abb6b3bcbaadf7acb2" class="gis-footer-link">DigiProject team</a>
+                    </span>
+                </div>
+                <div class="gis-footer-right">
+                    <!-- Spacer for perfect centering -->
+                </div>
+            </div>
+        </footer>
+        <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+            (function () {
+                var menus = [];
+
+                function closeAll() {
+                    menus.forEach(function (entry) {
+                        entry.setOpen(false);
+                    });
+                }
+
+                function setupMenu(toggleId, menuId) {
+                    var toggle = document.getElementById(toggleId);
+                    var menu = document.getElementById(menuId);
+                    if (!toggle || !menu) {
+                        return;
+                    }
+
+                    function setOpen(open) {
+                        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        menu.hidden = !open;
+                    }
+
+                    menus.push({ setOpen: setOpen });
+
+                    toggle.addEventListener('click', function (event) {
+                        event.stopPropagation();
+                        var open = menu.hidden;
+                        closeAll();
+                        setOpen(open);
+                    });
+
+                    document.addEventListener('click', function (event) {
+                        if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) {
+                            setOpen(false);
+                        }
+                    });
+
+                    document.addEventListener('keydown', function (event) {
+                        if (event.key === 'Escape' && !menu.hidden) {
+                            setOpen(false);
+                            toggle.focus();
+                        }
+                    });
+                }
+
+                setupMenu('gis-nav-toggle', 'gis-nav-menu');
+                setupMenu('gis-user-toggle', 'gis-user-menu');
+            })();
+
+            (function () {
+                var layoutToggle = document.getElementById('gis-layout-toggle');
+                if (!layoutToggle) {
+                    return;
+                }
+                layoutToggle.addEventListener('click', function () {
+                    // classList.toggle returns the new state - persist it in the same step.
+                    var collapsed = document.body.classList.toggle('gis-layout-collapsed');
+                    try {
+                        window.localStorage.setItem('gis-layout-collapsed', collapsed ? 'true' : 'false');
+                    } catch (error) {
+                        // A blocked store only loses the preference; the UI still toggles.
+                    }
+                
+                    // Trigger window resize event to adjust 3D viewports dynamically
+                    window.dispatchEvent(new Event('resize'));
+                    // Also trigger after the 300ms CSS transition completes to make sure the final bounds are correct
+                    setTimeout(function () {
+                        window.dispatchEvent(new Event('resize'));
+                    }, 300);
+                });
+            })();
+        </script>
+    <script src="/js/user.js?v=h4CSpEgr_NQ5VGQtWcH39JUI_1VBhL76ptUgK5ZU6uY"></script>
+    
+    <script src="/js/gis-common.js?v=lLUg4LunSzcRMvgDejlP5NI7UMI3yA_vOETEdw_bgkQ"></script>
+    <script src="/js/administrative.js?v=Qo-oiillj3qyTkKtFVNQTbDe1nWe2_TQWQcypfUcGnM"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // 1. Existing polygon logic
+drawPolygons('42707', true);
+            // 2. New Bulk Coverage Logic
+
+            const ids = [42704,43115,43124,43895,44071,44540,44893,44903,45015,45398,55290,55303,55331,55408,55417,45905,46374,46401,46769,47031,47924,48185,48500,48524,49654,49773,50136,50427,50750,50764,51904,51909,52672,53116,53251,53477,53491,54162,54166,54838,54480,55077];
+            if (ids.length > 0) {
+                loadAllOrtoCoverages(ids);
+            }
+        });
+    </script>
+
+</body>
+</html>
