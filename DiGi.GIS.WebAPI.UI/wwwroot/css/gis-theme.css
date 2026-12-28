@@ -4227,6 +4227,7 @@ body.ortodata-epoch-open {
 
     .results-page .gis-card {
         margin: 0;
+        padding-block: 16px;
     }
 
 .results-head {
@@ -4251,6 +4252,15 @@ body.ortodata-epoch-open {
     font-size: 0.85rem;
 }
 
+/* The state of the run in one line under the title. */
+.results-head-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 14px;
+}
+
+.results-progress,
 .results-check {
     font-weight: 600;
     font-size: 0.85rem;
@@ -4270,15 +4280,81 @@ body.ortodata-epoch-open {
     font-weight: 600;
 }
 
+/* One slim row for each county part: what is compared on the left, the counts and the update on the right. */
 .results-overview {
     display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.results-overview-card {
-    flex: 1 1 320px;
-    max-width: 560px;
+    .results-overview:empty {
+        display: none;
+    }
+
+.results-page .results-overview-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 12px;
+}
+
+.results-overview-head p {
+    margin: 0;
+}
+
+.results-overview-head .results-card-title {
+    margin: 0 0 2px 0;
+}
+
+.results-overview-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+}
+
+    .results-overview-body p {
+        margin: 0;
+    }
+
+.results-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+    .results-counts > div {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .results-counts dt {
+        color: var(--text-muted);
+    }
+
+    .results-counts dd {
+        margin: 0;
+        font-weight: 600;
+    }
+
+.results-unknown {
+    margin-left: 6px;
+    font-weight: 400;
+}
+
+.results-refresh {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--primary-color);
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .results-list {
@@ -4299,18 +4375,11 @@ body.ortodata-epoch-open {
         overflow-wrap: anywhere;
     }
 
-    .results-list.results-counts dd .results-muted,
-    .results-list.results-counts dd .results-unknown {
-        margin-left: 12px;
-    }
-
-.results-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
+.results-update {
+    margin-left: auto;
 }
 
-    .results-actions .gis-button[aria-disabled="true"] {
+    .results-update[aria-disabled="true"] {
         background-color: var(--border-color);
         border-color: #bbb;
         cursor: not-allowed;
@@ -4320,8 +4389,22 @@ body.ortodata-epoch-open {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 8px 16px;
     margin-bottom: 10px;
+}
+
+    /* Nothing to choose: no gap above the map. */
+    .results-toolbar:not(:has(> :not([hidden]))) {
+        display: none;
+    }
+
+.results-calculated {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    font-size: 0.9rem;
+    cursor: pointer;
 }
 
 .results-layout {
@@ -4333,7 +4416,8 @@ body.ortodata-epoch-open {
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
-    height: clamp(320px, 65vh, 760px);
+    /* What the site's header, the page's head and the row of counts leave of the window, so the map is seen whole. */
+    height: clamp(380px, calc(100dvh - 430px), 760px);
     border-radius: 8px;
     overflow: hidden;
     background: #171a21;
@@ -4346,6 +4430,7 @@ body.ortodata-epoch-open {
 
 .results-legend {
     margin-bottom: 16px;
+    outline: none;
 }
 
 .results-legend-bar {
@@ -4382,7 +4467,7 @@ body.ortodata-epoch-open {
 }
 
 .results-swatch-waiting {
-    background: #6e737c;
+    background: #5a606c;
 }
 
 .results-swatch-failed {
@@ -4396,7 +4481,6 @@ body.ortodata-epoch-open {
     height: 100%;
     --results-point-scale: 1;
     cursor: grab;
-    touch-action: none;
 }
 
     .results-map.results-map-panning {
@@ -4424,15 +4508,32 @@ body.ortodata-epoch-open {
     pointer-events: none;
 }
 
+/* The other parts of the county: there for the place, not for the run. */
+.results-outline-context {
+    fill: rgba(255, 255, 255, 0.02);
+    stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+
 .results-point {
     cursor: pointer;
-    r: calc(0.7px * var(--results-point-scale));
+    r: calc(0.7px * var(--results-point-scale) * var(--results-point-group-scale, 1));
+    vector-effect: non-scaling-stroke;
+}
+
+/* Few buildings are calculated, as in a trial: they are drawn larger and ringed, or they are lost among the others. */
+.results-map-sparse .results-point-finished {
+    --results-point-group-scale: 3;
+    stroke: rgba(255, 255, 255, 0.8);
+    stroke-width: 0.6px;
 }
 
 /* Finished dots take their group's fill; waiting ones are grey and failed ones hollow, so the three differ without
    colour. The canvas mode reads these rules from the groups. */
 .results-point-group.results-point-waiting {
-    fill: #6e737c;
+    fill: #5a606c;
 }
 
 .results-point-group.results-point-failed {
@@ -4502,8 +4603,14 @@ body.ortodata-epoch-open {
 
 .results-row {
     display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
     height: 30px;
     align-items: center;
+}
+
+/* With the county part of each building, when the run covers several. */
+.results-table-parts .results-row {
+    grid-template-columns: 2fr 1.5fr 1fr 1fr;
 }
 
 .results-row-head {
@@ -4534,6 +4641,12 @@ body.ortodata-epoch-open {
     text-overflow: ellipsis;
 }
 
+.results-cell-number {
+    padding-right: 32px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .results-sort {
     padding: 0;
     border: 0;
@@ -4558,5 +4671,77 @@ body.ortodata-epoch-open {
 
     .results-sort {
         min-height: 30px;
+    }
+}
+
+@media (max-width: 600px) {
+    .results-row {
+        grid-template-columns: minmax(0, 1fr) 84px 108px;
+    }
+
+    .results-cell-number {
+        padding-right: 12px;
+    }
+
+    /* The legend above names the unit. */
+    .results-sort-unit {
+        display: none;
+    }
+}
+
+/* The zoom buttons of dot-map.js, on every page that draws with it. */
+.dot-map-zoom {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+}
+
+    .dot-map-zoom[hidden] {
+        display: none;
+    }
+
+    .dot-map-zoom button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--text-dark);
+        cursor: pointer;
+    }
+
+        .dot-map-zoom button + button {
+            border-top: 1px solid rgba(0, 0, 0, 0.12);
+        }
+
+        .dot-map-zoom button:hover {
+            color: var(--primary-color);
+            background: #ffffff;
+        }
+
+        .dot-map-zoom button:focus-visible {
+            outline: 2px solid var(--primary-color);
+            outline-offset: -2px;
+        }
+
+        .dot-map-zoom button[aria-disabled="true"] {
+            color: var(--text-gray-light);
+            cursor: default;
+        }
+
+@media (max-width: 900px) {
+    .dot-map-zoom button {
+        width: 44px;
+        height: 44px;
     }
 }

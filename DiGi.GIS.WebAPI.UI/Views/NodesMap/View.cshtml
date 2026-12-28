@@ -14,10 +14,13 @@
         <div class="gis-card results-head">
             <div class="results-head-text">
                 <h2 id="results-title" class="results-title">Results map</h2>
-                <p id="results-run" class="results-muted"></p>
-                <p id="results-check" class="results-check" hidden></p>
+                <div class="results-head-line">
+                    <p id="results-progress" class="results-progress" hidden></p>
+                    <p id="results-run" class="results-muted"></p>
+                    <p id="results-check" class="results-check" hidden></p>
+                </div>
             </div>
-            <a class="gis-button gis-button-secondary" href="~/settings/nodes">Back to Jobs</a>
+            <a class="gis-button gis-button-secondary" href="~/settings/nodes#settings-nodes-jobs">Back to Jobs</a>
         </div>
 
         <p id="results-status" class="results-status" role="status" aria-live="polite">Reading the workflow&hellip;</p>
@@ -27,8 +30,9 @@
         <section id="results-work" class="gis-card results-map-card" aria-label="Map" hidden>
             <div class="results-toolbar">
                 <label class="results-value">Value <select id="results-value"></select></label>
-                <button type="button" id="results-adjust" class="gis-button gis-button-secondary" title="Set the ends of the colour scale to the values that have arrived" disabled>Adjust colours</button>
-                <button type="button" id="results-fit" class="gis-button gis-button-secondary">Fit the area</button>
+                <label id="results-calculated" class="results-calculated" hidden><input type="checkbox" id="results-calculated-only" /> Calculated only</label>
+                @* Shown while values have arrived that the colour scale does not take in yet. *@
+                <button type="button" id="results-adjust" class="gis-button gis-button-secondary" title="Set the ends of the colour scale to the values that have arrived" hidden>Adjust colours</button>
             </div>
             <div class="results-layout">
                 <div id="results-viewport" class="results-viewport">
@@ -40,7 +44,7 @@
                     <div id="results-map-label" class="results-map-label" hidden></div>
                 </div>
                 <div class="results-side">
-                    <div id="results-legend" class="results-legend"></div>
+                    <div id="results-legend" class="results-legend" tabindex="-1"></div>
                     <div class="results-building" aria-live="polite">
                         <h3 class="results-card-title">Building</h3>
                         <p id="results-building-empty" class="results-muted">Select a building on the map or in the table.</p>

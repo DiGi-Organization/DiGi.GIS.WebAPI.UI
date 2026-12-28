@@ -4,18 +4,21 @@
  *
  * One SVG with a 500x500 viewBox, fitted once from the outline's bounding box (y flipped), scaled by the browser
  * through preserveAspectRatio - so a resize is a refit with no script. The wheel zooms the viewBox about the
- * pointer, a drag pans it and a double click fits the outline again; the dots and the rings keep a readable size
- * through the --<prefix>-point-scale custom property the CSS radii follow.
+ * pointer, a drag pans it and a double click fits the outline again; the buttons in the corner do the same without a
+ * wheel. The dots and the rings keep a readable size through the --<prefix>-point-scale custom property the CSS radii
+ * follow. A page may hand over outlines around the area too: they are drawn faintly and the view can be widened to
+ * them, while the fit stays the area's.
  *
  * Dots are grouped in one <g> per group key the page chooses. Above canvasThreshold dots they are drawn on a
  * <canvas> beneath the SVG instead of one <circle> each (155 307 elements for county 1465 made painting and hover
  * slow): the <g> groups stay in the SVG, empty, so the page styles them the same way in both modes, and the canvas
  * draws each group's dots in the group's computed fill and opacity - a group with no fill is drawn as hollow dots in
- * its stroke. The pointer is then resolved through a uniform grid over the projected positions, since there is no
+ * its stroke, and --<prefix>-point-group-scale on a group enlarges its dots in both modes. The pointer is then resolved through a uniform grid over the projected positions, since there is no
  * element to hit.
  *
- * The page names every CSS class through its prefix: <prefix>-outline, <prefix>-point, <prefix>-map-canvas,
- * <prefix>-viewport-canvas, <prefix>-map-panning. Classic script, no imports.
+ * The page names every CSS class through its prefix: <prefix>-outline, <prefix>-outline-context, <prefix>-point,
+ * <prefix>-map-canvas, <prefix>-viewport-canvas, <prefix>-map-panning. The buttons are .dot-map-zoom on every page.
+ * Classic script, no imports.
  */
 const digiDotMap = (function () {
     'use strict';
@@ -34,6 +37,8 @@ const digiDotMap = (function () {
     // becomes ~150 m across the viewport); below the fit there is nothing to see, so 1 is the floor. A drag
     // shorter than dragThreshold pixels is a click, not a pan.
     const zoomStep = 1.25;
+    // A press of a zoom button goes further than one notch of the wheel.
+    const zoomStepButton = 2;
     const zoomMaximum = 256;
     const dragThreshold = 3;
 
@@ -65,6 +70,7 @@ const digiDotMap = (function () {
      * @param {function(*[]): *[]} options.orderGroups - The group keys in paint order.
      * @param {string} [options.dimmedClass] - A group class drawn at the opacity the stylesheet gives it.
      * @param {function(): number} [options.canvasThreshold]
+     * @param {function(number): boolean} [options.isShown] - False leaves a dot out of the map; asked again on every regroup.
      * @param {function(number): string} [options.labelText] - The hover label of a dot.
      * @param {function(number)} [options.onClick] - A click on a dot.
      * @returns {Object} The map.
@@ -91,6 +97,14 @@ const digiDotMap = (function () {
 
         // The viewBox: the fit is (0, 0, 500, 500); zooming narrows it, panning moves it, both within the canvas.
         let view = { x: 0, y: 0, size: canvasSize };
+        // The square the view stays in: the canvas, or a wider one that holds the outlines around the area too.
+        let extent = { x: 0, y: 0, size: canvasSize };
+        // How much the most enlarged group enlarges its dots; the hit test of the canvas mode reaches as far.
+        let groupScale_Maximum = 1;
+
+        function isShown(index) {
+            return !options.isShown || options.isShown(index);
+        }
 
         function project(x, y) {
             return {
@@ -99,11 +113,40 @@ const digiDotMap = (function () {
             };
         }
 
+        // ----- zoom buttons -----
+
+        // In the viewport's corner, once there is something to zoom.
+        const controls = document.createElement('div');
+        controls.className = 'dot-map-zoom';
+        controls.setAttribute('role', 'group');
+        controls.setAttribute('aria-label', 'Map zoom');
+        controls.hidden = true;
+        const buttonIn = createButton('Zoom in', 'M12 5v14M5 12h14', function () { zoomButton(zoomStepButton); });
+        const buttonOut = createButton('Zoom out', 'M5 12h14', function () { zoomButton(1 / zoomStepButton); });
+        controls.append(buttonIn, buttonOut, createButton('Fit the area', 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', function () { resetView(); }));
+        viewport.appendChild(controls);
+
+        function createButton(name, path, onClick) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.title = name;
+            button.setAttribute('aria-label', name);
+            const icon = createElement('svg');
+            const attributes = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+            Object.keys(attributes).forEach(function (key) { icon.setAttribute(key, attributes[key]); });
+            const shape = createElement('path');
+            shape.setAttribute('d', path);
+            icon.appendChild(shape);
+            button.appendChild(icon);
+            button.addEventListener('click', onClick);
+            return button;
+        }
+
         // ----- outline -----
 
-        // The fit and the outline polygons; each outline is a flat list x0, y0, x1, y1... in plan coordinates.
-        // False when there is nothing to fit.
-        function setOutline(outlines) {
+        // The fit and the outline polygons; each outline is a flat list x0, y0, x1, y1... in plan coordinates. The
+        // optional context outlines lie around the area: drawn faintly, not fitted. False when there is nothing to fit.
+        function setOutline(outlines, outlines_Context) {
             const layer = options.outlineLayer;
             if (!layer || !Array.isArray(outlines) || outlines.length === 0) {
                 return false;
@@ -128,9 +171,19 @@ const digiDotMap = (function () {
 
             const scale = Math.min((canvasSize - 2 * padding) / (maxX - minX), (canvasSize - 2 * padding) / (maxY - minY));
             scaleParameters = { minX: minX, minY: minY, scale: scale };
-            resetView();
 
             const fragment = document.createDocumentFragment();
+            const context = Array.isArray(outlines_Context) ? outlines_Context : [];
+            setExtent(context);
+            appendOutlines(fragment, context, prefix + '-outline-context');
+            appendOutlines(fragment, outlines, prefix + '-outline');
+            layer.replaceChildren(fragment);
+            controls.hidden = false;
+            resetView();
+            return true;
+        }
+
+        function appendOutlines(fragment, outlines, className) {
             for (let i = 0; i < outlines.length; i++) {
                 const coordinates = outlines[i];
                 if (coordinates.length < 4) {
@@ -142,12 +195,26 @@ const digiDotMap = (function () {
                     vertices.push(point.x.toFixed(2) + ',' + point.y.toFixed(2));
                 }
                 const polygon = createElement('polygon');
-                polygon.setAttribute('class', prefix + '-outline');
+                polygon.setAttribute('class', className);
                 polygon.setAttribute('points', vertices.join(' '));
                 fragment.appendChild(polygon);
             }
-            layer.replaceChildren(fragment);
-            return true;
+        }
+
+        // The smallest square around the canvas and the context outlines with their margin.
+        function setExtent(outlines) {
+            let minX = 0, maxX = canvasSize, minY = 0, maxY = canvasSize;
+            for (let i = 0; i < outlines.length; i++) {
+                for (let j = 0; j + 1 < outlines[i].length; j += 2) {
+                    const point = project(outlines[i][j], outlines[i][j + 1]);
+                    minX = Math.min(minX, point.x - padding);
+                    maxX = Math.max(maxX, point.x + padding);
+                    minY = Math.min(minY, point.y - padding);
+                    maxY = Math.max(maxY, point.y + padding);
+                }
+            }
+            const size = Math.max(maxX - minX, maxY - minY);
+            extent = { x: (minX + maxX - size) / 2, y: (minY + maxY - size) / 2, size: size };
         }
 
         // ----- dots -----
@@ -215,6 +282,10 @@ const digiDotMap = (function () {
             const groups = new Map();
             groupMembers = new Map();
             for (let i = 0; i < points.length; i++) {
+                if (!isShown(i)) {
+                    continue;
+                }
+
                 const groupKey = options.groupKeyOf(i);
                 let group = groups.get(groupKey);
                 if (group === undefined) {
@@ -348,6 +419,7 @@ const digiDotMap = (function () {
 
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
             const groups = options.pointsLayer.children;
+            groupScale_Maximum = 1;
             for (let g = 0; g < groups.length; g++) {
                 const group = groups[g];
                 const members = groupMembers.get(group);
@@ -357,11 +429,13 @@ const digiDotMap = (function () {
 
                 const style = getComputedStyle(group);
                 const isHollow = style.fill === 'none';
+                const groupScale = parseFloat(style.getPropertyValue('--' + prefix + '-point-group-scale')) || 1;
+                groupScale_Maximum = Math.max(groupScale_Maximum, groupScale);
                 // A hollow dot is drawn a little wider, so its ring still shows a hole when the map is small.
-                const radius_Group = isHollow ? Math.max(1.6, radius * 1.25) : radius;
+                const radius_Group = isHollow ? Math.max(1.6, radius * 1.25) : radius * groupScale;
                 context.fillStyle = style.fill;
                 context.strokeStyle = style.stroke;
-                context.lineWidth = Math.max(0.7, radius_Group * 0.3);
+                context.lineWidth = isHollow ? Math.max(0.7, radius_Group * 0.3) : parseFloat(style.strokeWidth) || 1;
                 context.globalAlpha = options.dimmedClass && group.classList.contains(options.dimmedClass) ? dimmedOpacityValue() : 1;
                 context.beginPath();
                 for (let m = 0; m < members.length; m++) {
@@ -378,6 +452,9 @@ const digiDotMap = (function () {
                     context.stroke();
                 } else {
                     context.fill();
+                    if (style.stroke !== 'none') {
+                        context.stroke();
+                    }
                 }
             }
             context.globalAlpha = 1;
@@ -394,7 +471,7 @@ const digiDotMap = (function () {
                 return -1;
             }
 
-            const reach = (pointRadius * pointScale() * matrix.a + hitTolerance) / matrix.a;
+            const reach = (pointRadius * pointScale() * groupScale_Maximum * matrix.a + hitTolerance) / matrix.a;
             const columns = grid.columns;
             const column_Min = Math.max(0, Math.floor((point.x - reach) / gridCellSize));
             const column_Max = Math.min(columns - 1, Math.floor((point.x + reach) / gridCellSize));
@@ -411,7 +488,7 @@ const digiDotMap = (function () {
                         const deltaX = projectedX[i] - point.x;
                         const deltaY = projectedY[i] - point.y;
                         const distance = deltaX * deltaX + deltaY * deltaY;
-                        if (distance <= distance_Best) {
+                        if (distance <= distance_Best && isShown(i)) {
                             distance_Best = distance;
                             result = i;
                         }
@@ -487,6 +564,11 @@ const digiDotMap = (function () {
             // The radius shrinks with the square root of the zoom: a dot grows on screen as the map expands, but far
             // slower than the map, so a town centre separates into buildings instead of one blob.
             svg.style.setProperty('--' + prefix + '-point-scale', pointScale().toFixed(4));
+            // At the fit a finger on the map scrolls the page; zoomed in it pans the map.
+            svg.style.touchAction = view.size < canvasSize ? 'none' : 'auto';
+            // aria-disabled, not disabled: a button that reaches its end keeps the focus.
+            buttonIn.setAttribute('aria-disabled', view.size <= canvasSize / zoomMaximum ? 'true' : 'false');
+            buttonOut.setAttribute('aria-disabled', view.size >= extent.size ? 'true' : 'false');
             requestDraw();
         }
 
@@ -495,11 +577,11 @@ const digiDotMap = (function () {
             applyView();
         }
 
-        // Keeps the view inside the canvas, so the outline can never be panned out of sight.
+        // Keeps the view inside the extent, so the outline can never be panned out of sight.
         function clampView() {
-            view.size = Math.min(canvasSize, Math.max(canvasSize / zoomMaximum, view.size));
-            view.x = Math.min(canvasSize - view.size, Math.max(0, view.x));
-            view.y = Math.min(canvasSize - view.size, Math.max(0, view.y));
+            view.size = Math.min(extent.size, Math.max(canvasSize / zoomMaximum, view.size));
+            view.x = Math.min(extent.x + extent.size - view.size, Math.max(extent.x, view.x));
+            view.y = Math.min(extent.y + extent.size - view.size, Math.max(extent.y, view.y));
         }
 
         // The point under a client position in viewBox units, through the SVG's own screen transform (which
@@ -519,7 +601,7 @@ const digiDotMap = (function () {
             if (anchor === null) {
                 return;
             }
-            const size = Math.min(canvasSize, Math.max(canvasSize / zoomMaximum, view.size / factor));
+            const size = Math.min(extent.size, Math.max(canvasSize / zoomMaximum, view.size / factor));
             const ratio = size / view.size;
             view = {
                 x: anchor.x - (anchor.x - view.x) * ratio,
@@ -528,6 +610,12 @@ const digiDotMap = (function () {
             };
             clampView();
             applyView();
+        }
+
+        // The buttons zoom about the middle of the map.
+        function zoomButton(factor) {
+            const bounds = svg.getBoundingClientRect();
+            zoomAt(factor, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
         }
 
         // Set by a pan on release and consumed by the click that follows it.
@@ -548,7 +636,7 @@ const digiDotMap = (function () {
         // swallowed so lifting the pointer over a dot does not select it.
         let drag = null;
         svg.addEventListener('pointerdown', function (event) {
-            if (event.button !== 0 || view.size >= canvasSize) {
+            if (event.button !== 0 || view.size >= extent.size || (event.pointerType === 'touch' && view.size >= canvasSize)) {
                 return;
             }
             drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, view: { x: view.x, y: view.y, size: view.size }, panning: false };

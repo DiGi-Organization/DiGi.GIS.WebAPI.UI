@@ -5,7 +5,7 @@
  * value, a waiting one grey, a failed one hollow. The same values are in a table below. The page knows no result
  * type: the values, their labels, units and scales come with the map answer (GET user/nodes/workflows/map), which
  * is asked every 10 seconds, while the page is visible, for the tiles finished since the last answer. Above the
- * map stands the overview of out-of-date results (GET user/nodes/results/overview), one block per county part.
+ * map stands the overview of out-of-date results (GET user/nodes/results/overview), one row per county part.
  *
  * All text is set with textContent: labels, names and references come from data. Requests go through
  * digiUser.fetchWithAuth (user.js, loaded by the layout), which refreshes an expired session once.
@@ -24,6 +24,9 @@
     const pollInterval = 10 * 1000;
     const overviewInterval = 5 * 1000;
     const busyInterval = 60 * 1000;
+    // How long the service answers a comparison from memory (Duration.ResultOverviewKept of DiGi.Node): asked again
+    // within it, it gives the same numbers, unless a run stored results of the county part since.
+    const overviewKept = 60 * 60 * 1000;
 
     // The server's package name of the step that makes building tiles: only a workflow with it has stored results
     // to compare.
@@ -46,6 +49,8 @@
     const sequentialColors = ['#482475', '#414487', '#2a788e', '#22a884', '#7ad151', '#fde725'];
     const divergingColors = ['#2166ac', '#67a9cf', '#d1e5f0', '#f7f7f7', '#fddbc7', '#ef8a62', '#b2182b'];
     const binCount = 64;
+    // Below this share of calculated buildings their dots are drawn larger, as a trial's few are lost otherwise.
+    const sparseShare = 0.25;
 
     const rowHeight = 30;
     const rowBuffer = 8;
@@ -75,12 +80,18 @@
     // Changed with the chosen value, so an answer asked for the old one is thrown away.
     let generation = 0;
 
+    // The map and the table show only the calculated buildings.
+    let isCalculatedOnly = false;
+
     let selected = -1;
     let machineNames = null;
 
     let pollTimer = null;
     let isPolling = false;
     let isFinal = false;
+
+    // One function for each row of the overview, which compares its county part again.
+    const overviewReloads = [];
 
     // ----- helpers -----
 
@@ -177,6 +188,7 @@
         groupKeyOf: groupKeyOf,
         createGroup: createGroup,
         orderGroups: orderGroups,
+        isShown: isShown,
         labelText: function (index) {
             const building = buildings[index];
             return states[index] === stateFinished ? `${building.reference}: ${formatNumber(values[index])} ${unit()}` : `${building.reference}: ${stateText(index)}`;
@@ -216,6 +228,10 @@
         return result;
     }
 
+    function isShown(index) {
+        return !isCalculatedOnly || states[index] === stateFinished;
+    }
+
     function groupKeyOf(index) {
         if (states[index] === stateFailed) {
             return 'failed';
@@ -227,7 +243,7 @@
     function createGroup(groupKey) {
         const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         if (typeof groupKey === 'number') {
-            group.setAttribute('class', 'results-point-group');
+            group.setAttribute('class', 'results-point-group results-point-finished');
             group.setAttribute('fill', colorAt(groupKey / (binCount - 1)));
         } else {
             group.setAttribute('class', `results-point-group results-point-${groupKey}`);
@@ -332,23 +348,33 @@
             legend.appendChild(text('p', 'Some files of this run are no longer stored, so their buildings show no value.', 'results-muted'));
         }
 
-        element('results-adjust').disabled = pendingEnds === null || ends === null || (pendingEnds.low === ends.low && pendingEnds.high === ends.high);
+        element('results-adjust').hidden = pendingEnds === null || ends === null || (pendingEnds.low === ends.low && pendingEnds.high === ends.high);
+        // With none or all of them calculated there is nothing to choose between.
+        element('results-calculated').hidden = !isCalculatedOnly && (count[stateFinished] === 0 || count[stateFinished] === states.length);
+        element('results-map').classList.toggle('results-map-sparse', count[stateFinished] < sparseShare * states.length);
     }
 
     element('results-adjust').addEventListener('click', function () {
         ends = pendingEnds;
         redraw();
+        // The button is gone now; the keyboard goes on from the scale it changed.
+        element('results-legend').focus({ preventScroll: true });
     });
 
-    element('results-fit').addEventListener('click', function () { map.resetView(); });
+    element('results-calculated-only').addEventListener('change', function () {
+        isCalculatedOnly = element('results-calculated-only').checked;
+        tableBody.scrollTop = 0;
+        redraw();
+    });
 
     // ----- the table -----
 
     const table = element('results-table');
     const tableBody = element('results-table-body');
     let order = new Int32Array(0);
-    let sortColumn = 'reference';
-    let isDescending = false;
+    // The highest value first, so the calculated buildings stand above the ones without a value.
+    let sortColumn = 'value';
+    let isDescending = true;
     let active = 0;
 
     function columns() {
@@ -356,7 +382,8 @@
         if (countyIds.length > 1) {
             result.push({ key: 'county', label: 'County part' });
         }
-        result.push({ key: 'value', label: unit() ? `${valueLabel()} (${unit()})` : valueLabel() });
+        // The legend names the value; here its full name would not fit a phone.
+        result.push({ key: 'value', label: 'Value', unit: unit(), title: unit() ? `${valueLabel()} (${unit()})` : valueLabel() });
         result.push({ key: 'state', label: 'State' });
         return result;
     }
@@ -401,9 +428,11 @@
 
     function sortTable() {
         const current = order.length > active ? order[active] : -1;
-        const items = new Array(buildings.length);
-        for (let i = 0; i < items.length; i++) {
-            items[i] = i;
+        const items = [];
+        for (let i = 0; i < buildings.length; i++) {
+            if (isShown(i)) {
+                items.push(i);
+            }
         }
         items.sort(compare);
         order = Int32Array.from(items);
@@ -417,17 +446,23 @@
         const items = columns();
         const focused = document.activeElement && head.contains(document.activeElement) ? document.activeElement.dataset.column : null;
         head.textContent = '';
-        head.style.gridTemplateColumns = items.length === 4 ? '2fr 1.5fr 1fr 1fr' : '2fr 1fr 1fr';
+        table.classList.toggle('results-table-parts', items.length === 4);
         for (const item of items) {
-            const cell = text('div', '', 'results-cell');
+            const cell = text('div', '', cellClass(item.key));
             cell.setAttribute('role', 'columnheader');
             cell.setAttribute('aria-sort', item.key !== sortColumn ? 'none' : isDescending ? 'descending' : 'ascending');
 
-            const button = text('button', item.key === sortColumn ? `${item.label} ${isDescending ? '▼' : '▲'}` : item.label, 'results-sort');
+            const button = text('button', item.label, 'results-sort');
+            if (item.unit) {
+                button.appendChild(text('span', ` (${item.unit})`, 'results-sort-unit'));
+            }
+            if (item.key === sortColumn) {
+                button.appendChild(document.createTextNode(isDescending ? ' ▼' : ' ▲'));
+            }
             button.type = 'button';
             button.dataset.column = item.key;
             // A long label is cut to the column's width; the whole of it is read from here.
-            button.title = item.label;
+            button.title = item.title || item.label;
             button.addEventListener('click', function () {
                 isDescending = sortColumn === item.key ? !isDescending : false;
                 sortColumn = item.key;
@@ -442,11 +477,15 @@
         }
     }
 
+    function cellClass(key) {
+        return key === 'value' ? 'results-cell results-cell-number' : 'results-cell';
+    }
+
     function renderTable() {
         renderTableHead();
-        element('results-table-count').textContent = buildings.length.toLocaleString();
-        table.setAttribute('aria-rowcount', buildings.length + 1);
-        element('results-table-spacer').style.height = `${buildings.length * rowHeight}px`;
+        element('results-table-count').textContent = order.length === buildings.length ? buildings.length.toLocaleString() : `${order.length.toLocaleString()} of ${buildings.length.toLocaleString()}`;
+        table.setAttribute('aria-rowcount', order.length + 1);
+        element('results-table-spacer').style.height = `${order.length * rowHeight}px`;
         renderRows();
     }
 
@@ -466,9 +505,8 @@
             row.setAttribute('aria-rowindex', place + 2);
             row.setAttribute('aria-selected', index === selected ? 'true' : 'false');
             row.classList.toggle('results-row-active', place === active);
-            row.style.gridTemplateColumns = items.length === 4 ? '2fr 1.5fr 1fr 1fr' : '2fr 1fr 1fr';
             for (const item of items) {
-                const cell = text('div', cellText(item.key, index), 'results-cell');
+                const cell = text('div', cellText(item.key, index), cellClass(item.key));
                 cell.setAttribute('role', 'gridcell');
                 row.appendChild(cell);
             }
@@ -627,9 +665,15 @@
     function renderRun() {
         const item = declarations.length > 0 ? valueLabel() : (workflow.Name || 'Workflow');
         element('results-title').textContent = `${item}: results map`;
+
+        // How much of the area has a value: a trial takes only a few buildings, which is no failure of the others.
+        const progress = element('results-progress');
+        const share = buildings.length > 0 && declarations.length > 0 ? `${counts()[stateFinished].toLocaleString()} of ${buildings.length.toLocaleString()} buildings calculated` : '';
+        progress.textContent = [workflow.IsTrial ? 'Trial' : '', share].filter(Boolean).join(': ');
+        progress.hidden = progress.textContent === '';
+
         element('results-run').textContent = [
             `${workflow.Name} ${workflow.Version}`,
-            workflow.IsTrial ? 'Trial' : '',
             `started ${formatTime(workflow.CreatedAt)}`,
             statusTexts[workflow.Status] || ''
         ].filter(Boolean).join(' · ');
@@ -736,10 +780,17 @@
         window.clearTimeout(pollTimer);
         const generation_Round = generation;
 
+        const wasEnded = isEnded();
         const state = await readWorkflow();
         if (state.status === 401) {
             signIn();
             return;
+        }
+
+        // A run that ended while the page was open has stored results, also when it failed or was cancelled half-way;
+        // a trial stores none.
+        if (!wasEnded && isEnded() && !workflow.IsTrial) {
+            overviewReloads.forEach(function (reload) { reload('The run has ended. Comparing the stored results again…'); });
         }
 
         let isDrained = false;
@@ -847,15 +898,23 @@
 
     function createOverview(countyId) {
         const card = text('div', '', 'gis-card results-overview-card');
+        const head = text('div', '', 'results-overview-head');
         const title = text('h3', '', 'results-card-title');
-        const message = text('p', 'Comparing the stored results…', 'results-muted');
+        const stamp = text('p', '', 'results-muted');
+        stamp.hidden = true;
+        let comparingText = 'Comparing the stored results…';
+        const message = text('p', comparingText, 'results-muted');
         message.setAttribute('role', 'status');
         const body = text('div', '', 'results-overview-body');
         body.hidden = true;
-        card.append(title, message, body);
+        head.append(title, stamp, message);
+        card.append(head, body);
         element('results-overview').appendChild(card);
 
         let timer = null;
+        let timer_Stamp = null;
+        // The number of the last request, so an answer to an earlier one does not overwrite newer counts.
+        let request_Last = 0;
         let includeUnknownAge = false;
 
         function renderTitle() {
@@ -863,39 +922,74 @@
             title.textContent = [declarations.length > 0 ? valueLabel() : workflow.Name, areaName(countyId), radii].filter(Boolean).join(' · ');
         }
 
+        // The age of the counts. Within the hour the service keeps them there is nothing to ask for, so the button
+        // stands here only afterwards; until then the line says from when.
+        function renderStamp(overview) {
+            window.clearTimeout(timer_Stamp);
+            const computedAt = new Date(overview.ComputedAt).getTime();
+            const remaining = isNaN(computedAt) ? 0 : computedAt + overviewKept - Date.now();
+            stamp.textContent = [
+                `As of ${formatTime(overview.ComputedAt)}`,
+                remaining > 0 ? `can be refreshed from ${new Date(computedAt + overviewKept).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : '',
+                workflow.IsTrial ? 'a trial does not change these counts' : ''
+            ].filter(Boolean).join(' · ');
+            stamp.hidden = false;
+
+            if (remaining > 0) {
+                timer_Stamp = window.setTimeout(function () { renderStamp(overview); }, remaining + 1000);
+                return;
+            }
+
+            const refresh = text('button', 'Refresh', 'results-refresh');
+            refresh.type = 'button';
+            refresh.title = 'Compare the stored results with today again';
+            refresh.addEventListener('click', function () { reload('Comparing the stored results…'); });
+            stamp.append(' ', refresh);
+        }
+
+        // Compares again. The counts shown stay until the new ones arrive, with their time but no offer to refresh.
+        function reload(reason) {
+            window.clearTimeout(timer_Stamp);
+            stamp.textContent = stamp.textContent.split(' · ')[0].replace(/ Refresh$/, '');
+            comparingText = reason;
+            message.textContent = reason;
+            message.hidden = false;
+            load();
+        }
+
         function renderCounts(overview) {
+            renderStamp(overview);
+            // New counts may arrive by themselves, so the keyboard keeps its place in the row.
+            const focused = body.contains(document.activeElement) ? document.activeElement.tagName : null;
             body.textContent = '';
-            const list = text('dl', '', 'results-list results-counts');
-            const add = function (name, count, note) {
-                const value = text('dd', (count || 0).toLocaleString());
-                if (note) {
-                    value.appendChild(note);
+            const list = text('dl', '', 'results-counts');
+            const add = function (name, count, hint, control) {
+                const item = document.createElement('div');
+                item.title = hint;
+                item.append(text('dt', name), text('dd', (count || 0).toLocaleString()));
+                if (control) {
+                    item.lastChild.appendChild(control);
                 }
-                list.append(text('dt', name), value);
+                list.appendChild(item);
             };
 
-            add('Up to date', overview.UpToDateCount);
-            add('Changed', overview.ChangedCount, text('span', 'building or surroundings changed', 'results-muted'));
-            add('Missing', overview.MissingCount, text('span', 'never calculated', 'results-muted'));
+            add('Up to date', overview.UpToDateCount, 'The stored result is what would be calculated today');
+            add('Changed', overview.ChangedCount, 'The building or its surroundings changed');
+            add('Missing', overview.MissingCount, 'Never calculated');
 
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.checked = includeUnknownAge;
             const label = text('label', '', 'results-unknown');
             label.append(checkbox, document.createTextNode(' calculate these too'));
-            add('Unknown age', overview.UnknownAgeCount, label);
+            add('Unknown age', overview.UnknownAgeCount, 'Stored without a note of what it was calculated from', label);
             body.appendChild(list);
 
-            body.appendChild(text('p', `As of ${formatTime(overview.ComputedAt)}.`, 'results-muted'));
             if (overview.IsSharedDataWriter === false) {
                 body.appendChild(text('p', 'Your account does not write shared results: what you calculate stays private.', 'results-muted'));
             }
 
-            const actions = text('div', '', 'results-actions');
-            const show = text('button', 'Show on map', 'gis-button gis-button-secondary');
-            show.type = 'button';
-            show.addEventListener('click', function () { element('results-work').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-            const update = text('a', '', 'gis-button');
+            const update = text('a', '', 'gis-button results-update');
             const renderUpdate = function () {
                 const count = (overview.ChangedCount || 0) + (overview.MissingCount || 0) + (includeUnknownAge ? overview.UnknownAgeCount || 0 : 0);
                 update.textContent = `Update ${count.toLocaleString()}`;
@@ -912,11 +1006,14 @@
                 renderUpdate();
             });
             renderUpdate();
-            actions.append(show, update);
-            body.appendChild(actions);
+            body.appendChild(update);
+            if (focused !== null) {
+                (focused === 'INPUT' ? checkbox : update).focus({ preventScroll: true });
+            }
         }
 
         async function load() {
+            const request = ++request_Last;
             window.clearTimeout(timer);
             if (document.visibilityState !== 'visible') {
                 timer = window.setTimeout(load, overviewInterval);
@@ -930,6 +1027,10 @@
                 `version=${encodeURIComponent(workflow.Version)}`
             ];
             const result = await readRelay(`${base}/user/nodes/results/overview?${query.join('&')}`);
+            if (request !== request_Last) {
+                return;
+            }
+
             renderTitle();
 
             if (result.ok && result.data) {
@@ -946,7 +1047,7 @@
             }
 
             if (result.status === 202) {
-                message.textContent = 'Comparing the stored results…';
+                message.textContent = comparingText;
                 timer = window.setTimeout(load, overviewInterval);
                 return;
             }
@@ -957,6 +1058,7 @@
             timer = window.setTimeout(load, busyInterval);
         }
 
+        overviewReloads.push(reload);
         renderTitle();
         load();
     }
@@ -973,7 +1075,7 @@
     }
 
     async function readCounty(countyId) {
-        const [outline, centroids, area] = await Promise.all([
+        const [outline, centroid, area] = await Promise.all([
             read(`${base}/administrativeareal2D/svg/polygonsbyid?id=${countyId}`, 60 * 1000),
             read(`${base}/building2D/point2dsbyadministrativeareal2Did?administrativeareal2Did=${countyId}`, 120 * 1000),
             read(`${base}/nodes/map/area?id=${countyId}`)
@@ -983,11 +1085,61 @@
             areas.set(countyId, area.data);
         }
 
-        return {
-            outlines: outline.ok && Array.isArray(outline.data) ? outline.data : null,
-            // A reference is unique only within a county part, and only the run's own parts are drawn.
-            centroids: centroids.ok && Array.isArray(centroids.data) ? centroids.data.filter(function (item) { return item.countyId === countyId; }) : null
-        };
+        const outlines = outline.ok && Array.isArray(outline.data) ? outline.data : null;
+        // A reference is unique only within a county part, and only the run's own parts are drawn.
+        const centroids = centroid.ok && Array.isArray(centroid.data) ? centroid.data.filter(function (item) { return item.countyId === countyId; }) : null;
+        return { outlines: outlines, centroids: centroids, outline: outlines === null || centroids === null ? null : ownOutline(outlines, centroids) };
+    }
+
+    // Whether a place lies in an outline (x0, y0, x1, y1...), by the crossings of a ray.
+    function isInside(outline, x, y) {
+        let result = false;
+        for (let i = 0, j = outline.length - 2; i + 1 < outline.length; j = i, i += 2) {
+            if ((outline[i + 1] > y) !== (outline[j + 1] > y) && x < (outline[j] - outline[i]) * (y - outline[i + 1]) / (outline[j + 1] - outline[i + 1]) + outline[i]) {
+                result = !result;
+            }
+        }
+        return result;
+    }
+
+    // The outlines of a county part are those of every part of its county, and none says whose it is: the part's own
+    // is the one most of its buildings stand in. Null without buildings to tell it by.
+    function ownOutline(outlines, centroids) {
+        const step = Math.max(1, Math.floor(centroids.length / 200));
+        let result = null;
+        let count_Best = 0;
+        for (const outline of outlines) {
+            let count = 0;
+            for (let i = 0; i < centroids.length; i += step) {
+                count += isInside(outline, centroids[i].x, centroids[i].y) ? 1 : 0;
+            }
+            if (count > count_Best) {
+                count_Best = count;
+                result = outline;
+            }
+        }
+        return result;
+    }
+
+    // The map is fitted to the parts of the run; the other parts of their counties stand around it. The parts of one
+    // county bring the same outlines, so each is taken once.
+    function setOutlines(counties) {
+        const outlines = new Map();
+        const keys_Own = new Set();
+        for (const county of counties) {
+            for (const outline of county.outlines) {
+                const key = outline.join();
+                outlines.set(key, outline);
+                if (county.outline === null || county.outline === outline) {
+                    keys_Own.add(key);
+                }
+            }
+        }
+
+        const own = [];
+        const context = [];
+        outlines.forEach(function (outline, key) { (keys_Own.has(key) ? own : context).push(outline); });
+        return map.setOutline(own, context);
     }
 
     async function load() {
@@ -1029,7 +1181,7 @@
 
         element('results-work').hidden = false;
         element('results-table-section').hidden = false;
-        if (!map.setOutline([].concat.apply([], counties.map(function (county) { return county.outlines; })))) {
+        if (!setOutlines(counties)) {
             showStatus('The area outline is unavailable.');
             return;
         }
