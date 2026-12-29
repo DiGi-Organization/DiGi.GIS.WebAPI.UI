@@ -46,6 +46,10 @@ webApplicationBuilder.Services.AddCors(options =>
 // Register IHttpClientFactory to allow server-side API calls
 webApplicationBuilder.Services.AddHttpClient();
 
+// Every call to the GIS Web API names the visitor it is made for, so the service counts use per visitor and not as one
+// caller for the whole site (DiGi-Organization/DiGi.GIS.WebAPI#117).
+DiGi.GIS.WebAPI.UI.Modify.AddClientAddressHandler(webApplicationBuilder.Services);
+
 // Sign-in (DiGi.WebAPI.UI#6): the relay of DiGi.User.WebAPI.UI - /login, user/login, user/me, user/session,
 // user/session/refresh, user/logout - with this host's own host-only HttpOnly cookie. Its UserController is found as an
 // application part of the referenced assembly; this registers the HTTP client it relays through.

@@ -68,6 +68,68 @@ public double Z { get; set; }
 #### Property Value
 [System\.Double](https://learn.microsoft.com/en-us/dotnet/api/system.double 'System\.Double')
 
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler'></a>
+
+## ClientAddressHandler Class
+
+Names the visitor's address on every call this host makes to the GIS Web API on their behalf, in `X-DiGi-Client-IP`, so the service counts use per visitor instead of one caller for the whole site \(DiGi\-Organization/DiGi\.GIS\.WebAPI\#117\)\. The service reads the header only from the web servers it lists as trusted relays\.
+
+The header is added only to a request for a `gis/` route of the GIS Web API, so a visitor's address goes nowhere else. A value already on the request is replaced, and a call made outside a visitor's request names nobody.
+
+The address is resolved by the same rule the sign-in relay uses ([DiGi\.User\.WebAPI\.UI\.Query\.ClientAddress\(Microsoft\.AspNetCore\.Http\.HttpContext\)](https://learn.microsoft.com/en-us/dotnet/api/digi.user.webapi.ui.query.clientaddress#digi-user-webapi-ui-query-clientaddress(microsoft-aspnetcore-http-httpcontext) 'DiGi\.User\.WebAPI\.UI\.Query\.ClientAddress\(Microsoft\.AspNetCore\.Http\.HttpContext\)')): no header the browser can choose is passed on.
+
+```csharp
+public class ClientAddressHandler : System.Net.Http.DelegatingHandler
+```
+
+Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → [System\.Net\.Http\.HttpMessageHandler](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpmessagehandler 'System\.Net\.Http\.HttpMessageHandler') → [System\.Net\.Http\.DelegatingHandler](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.delegatinghandler 'System\.Net\.Http\.DelegatingHandler') → ClientAddressHandler
+### Constructors
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler.ClientAddressHandler(Microsoft.AspNetCore.Http.IHttpContextAccessor)'></a>
+
+## ClientAddressHandler\(IHttpContextAccessor\) Constructor
+
+Initializes a new instance of the [ClientAddressHandler](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler 'DiGi\.GIS\.WebAPI\.UI\.Classes\.ClientAddressHandler') class\.
+
+```csharp
+public ClientAddressHandler(Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler.ClientAddressHandler(Microsoft.AspNetCore.Http.IHttpContextAccessor).httpContextAccessor'></a>
+
+`httpContextAccessor` [Microsoft\.AspNetCore\.Http\.IHttpContextAccessor](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.ihttpcontextaccessor 'Microsoft\.AspNetCore\.Http\.IHttpContextAccessor')
+
+The accessor of the visitor's request being served\.
+### Methods
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler.SendAsync(System.Net.Http.HttpRequestMessage,System.Threading.CancellationToken)'></a>
+
+## ClientAddressHandler\.SendAsync\(HttpRequestMessage, CancellationToken\) Method
+
+Sends the request, naming the visitor's address when it goes to the GIS Web API\.
+
+```csharp
+protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler.SendAsync(System.Net.Http.HttpRequestMessage,System.Threading.CancellationToken).request'></a>
+
+`request` [System\.Net\.Http\.HttpRequestMessage](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httprequestmessage 'System\.Net\.Http\.HttpRequestMessage')
+
+The outgoing request\.
+
+<a name='DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler.SendAsync(System.Net.Http.HttpRequestMessage,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
+#### Returns
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[System\.Net\.Http\.HttpResponseMessage](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpresponsemessage 'System\.Net\.Http\.HttpResponseMessage')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+The response of the service\.
+
 <a name='DiGi.GIS.WebAPI.UI.Classes.CommunicationCalculationParameter'></a>
 
 ## CommunicationCalculationParameter Class

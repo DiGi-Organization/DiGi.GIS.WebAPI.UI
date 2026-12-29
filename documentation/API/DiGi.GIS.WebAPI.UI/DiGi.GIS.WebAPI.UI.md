@@ -1044,6 +1044,27 @@ public static class Modify
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → Modify
 ### Methods
 
+<a name='DiGi.GIS.WebAPI.UI.Modify.AddClientAddressHandler(thisMicrosoft.Extensions.DependencyInjection.IServiceCollection)'></a>
+
+## Modify\.AddClientAddressHandler\(this IServiceCollection\) Method
+
+Registers [ClientAddressHandler](DiGi.GIS.WebAPI.UI.Classes.md#DiGi.GIS.WebAPI.UI.Classes.ClientAddressHandler 'DiGi\.GIS\.WebAPI\.UI\.Classes\.ClientAddressHandler') on the default HTTP client, the one this host's controllers and AI assistant call the GIS Web API with\. Named clients, such as the sign\-in relay's, are left as they are\.
+
+```csharp
+public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddClientAddressHandler(this Microsoft.Extensions.DependencyInjection.IServiceCollection serviceCollection);
+```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Modify.AddClientAddressHandler(thisMicrosoft.Extensions.DependencyInjection.IServiceCollection).serviceCollection'></a>
+
+`serviceCollection` [Microsoft\.Extensions\.DependencyInjection\.IServiceCollection](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection 'Microsoft\.Extensions\.DependencyInjection\.IServiceCollection')
+
+The services of the host\.
+
+#### Returns
+[Microsoft\.Extensions\.DependencyInjection\.IServiceCollection](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection 'Microsoft\.Extensions\.DependencyInjection\.IServiceCollection')  
+The same services, for chaining\.
+
 <a name='DiGi.GIS.WebAPI.UI.Modify.Append(thisDiGi.Core.IO.Table.Classes.Table,DiGi.Core.IO.Table.Classes.Table)'></a>
 
 ## Modify\.Append\(this Table, Table\) Method
