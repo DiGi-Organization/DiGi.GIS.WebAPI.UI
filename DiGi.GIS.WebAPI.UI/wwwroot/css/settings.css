@@ -569,7 +569,9 @@
     background: #1565c0;
 }
 
-.digi-node-dot[data-status="11"] {
+/* A busy machine and a running job or workflow blink alike. */
+.digi-node-dot[data-status="11"],
+.digi-node-dot[data-run="3"] {
     animation: digi-node-pulse 1.6s ease-in-out infinite;
 }
 
@@ -1103,7 +1105,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .digi-node-dot[data-status="11"] {
+    .digi-node-dot[data-status="11"],
+    .digi-node-dot[data-run="3"] {
         animation: none;
     }
 
