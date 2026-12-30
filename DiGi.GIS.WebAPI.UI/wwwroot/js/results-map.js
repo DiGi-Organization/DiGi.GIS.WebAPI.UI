@@ -60,6 +60,7 @@
     // ----- the data -----
 
     let workflow = null;
+    let workflowDetails = null;
     let parameters = {};
     let countyIds = [];
     const areas = new Map();
@@ -675,7 +676,8 @@
         element('results-run').textContent = [
             `${workflow.Name} ${workflow.Version}`,
             `started ${formatTime(workflow.CreatedAt)}`,
-            statusTexts[workflow.Status] || ''
+            // Running, waiting for a machine or paused: the service has one status for the three, and user.js tells them apart.
+            digiUser.nodeWorkflowActivityText(workflow, workflowDetails) || statusTexts[workflow.Status] || ''
         ].filter(Boolean).join(' · ');
 
         const line = element('results-check');
@@ -756,6 +758,7 @@
         const result = await readRelay(`${base}/user/nodes/workflows/item?id=${encodeURIComponent(workflowId)}`);
         if (result.ok && result.data && result.data.NodeWorkflow) {
             workflow = result.data.NodeWorkflow;
+            workflowDetails = result.data;
         }
 
         return result;
