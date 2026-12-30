@@ -2284,7 +2284,11 @@ const digiUser = (function () {
         resume: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'm10 8 6 4-6 4z'],
         check: ['m5 12 5 5 9-10'],
         battery: ['M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z', 'M22 11v2', 'M6 11v2', 'M10 11v2'],
-        close: ['M6 6l12 12', 'M18 6 6 18']
+        close: ['M6 6l12 12', 'M18 6 6 18'],
+        info: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'M12 11v6', 'M12 7h.01'],
+        success: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'm8 12.5 3 3 5-6'],
+        warning: ['M12 3 2 20h20z', 'M12 10v4', 'M12 17h.01'],
+        error: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'M12 7v6', 'M12 17h.01']
     };
 
     /**
@@ -4261,6 +4265,105 @@ const digiUser = (function () {
         heading.textContent = end < 0 ? text : text.slice(0, end + 1);
         message.append(heading, end < 0 ? '' : text.slice(end + 1));
         return message;
+    }
+
+    // How long a banner of each level stays, in milliseconds; 0 is until it is closed, so a failure cannot pass unread.
+    const nodeBannerDurations = { info: 5000, success: 5000, warning: 10000, error: 0 };
+    // More than this many banners would cover the page: the oldest leaves.
+    const nodeBannerLimit = 4;
+    let nodeBannerHost = null;
+
+    // Where the banners stack, above the page. It is made before its first banner, so that a screen reader watches it.
+    function createNodeBannerHost() {
+        if (!nodeBannerHost) {
+            nodeBannerHost = createNodeElement('div', 'digi-banners');
+            nodeBannerHost.setAttribute('aria-live', 'polite');
+            document.body.appendChild(nodeBannerHost);
+        }
+
+        return nodeBannerHost;
+    }
+
+    /**
+     * Shows the outcome of something the user did as a banner above the page, the newest on top. It can be closed at
+     * once; all but an error also leave by themselves, not while they are pointed at or hold the focus. A banner with
+     * the same words replaces the older one. DiGi.Maintenance "Coding - UI Styles.md".
+     *
+     * @param {string} level - 'info', 'success', 'warning' or 'error'.
+     * @param {string} text - The words; the first sentence stands out. Nothing is shown without them.
+     */
+    function showNodeBanner(level, text) {
+        if (!text) {
+            return;
+        }
+
+        const host = createNodeBannerHost();
+        for (const item of Array.from(host.children)) {
+            if (item.dataset.text === text) {
+                item.remove();
+            }
+        }
+
+        const banner = createNodeMessage(level, text);
+        const content = createNodeElement('span', 'digi-banner-text');
+        content.append(...banner.childNodes);
+        const icon = createNodeElement('span', 'digi-banner-icon');
+        icon.appendChild(createNodeIcon(level));
+        const close = createNodeElement('button', 'digi-banner-close');
+        close.type = 'button';
+        close.title = 'Close';
+        close.setAttribute('aria-label', 'Close');
+        close.appendChild(createNodeIcon('close'));
+        const element = createNodeElement('div', `digi-banner digi-message-${level}`);
+        element.dataset.text = text;
+        if (level === 'error') {
+            element.setAttribute('role', 'alert');
+        }
+
+        element.append(icon, content, close);
+
+        let timer = null;
+        let remaining = nodeBannerDurations[level];
+        let started = 0;
+        let isPointed = false;
+        let isFocused = false;
+        function run() {
+            window.clearTimeout(timer);
+            if (remaining > 0 && !isPointed && !isFocused) {
+                started = Date.now();
+                timer = window.setTimeout(function () { element.remove(); }, remaining);
+            }
+        }
+
+        function hold() {
+            window.clearTimeout(timer);
+            if (started) {
+                remaining = Math.max(1000, remaining - (Date.now() - started));
+                started = 0;
+            }
+        }
+
+        element.addEventListener('mouseenter', function () { isPointed = true; hold(); });
+        element.addEventListener('mouseleave', function () { isPointed = false; run(); });
+        element.addEventListener('focusin', function () { isFocused = true; hold(); });
+        element.addEventListener('focusout', function () { isFocused = false; run(); });
+        close.addEventListener('click', function () {
+            window.clearTimeout(timer);
+            element.remove();
+        });
+
+        if (remaining > 0) {
+            const time = createNodeElement('span', 'digi-banner-time');
+            time.style.animationDuration = `${remaining}ms`;
+            element.appendChild(time);
+        }
+
+        host.prepend(element);
+        while (host.children.length > nodeBannerLimit) {
+            host.lastElementChild.remove();
+        }
+
+        run();
     }
 
     // A titled part of the details of a run, hidden until it has something to show; action stands at the end of its title.
@@ -6319,7 +6422,14 @@ const digiUser = (function () {
 
             messageElement.textContent = '';
             messageElement.classList.toggle('text-danger', !!isError);
-            for (const line of [].concat(lines).filter(Boolean)) {
+            if (!Array.isArray(lines)) {
+                messageElement.hidden = true;
+                showNodeBanner(isError ? 'error' : 'success', lines);
+                return;
+            }
+
+            showNodeBanner(isError ? 'error' : 'info', 'Check the list by the Run button.');
+            for (const line of lines.filter(Boolean)) {
                 const paragraph = document.createElement('p');
                 paragraph.textContent = line;
                 messageElement.appendChild(paragraph);
@@ -6988,10 +7098,18 @@ const digiUser = (function () {
 
             setupNotice.textContent = '';
             setupNotice.classList.toggle('text-danger', !!isError);
-            setupNotice.hidden = !text_Heading;
+            setupNotice.hidden = !text_Heading || lines.length === 0;
             if (!text_Heading) {
                 return;
             }
+
+            // Without a list there is nothing to keep by the form.
+            if (lines.length === 0) {
+                showNodeBanner(isError ? 'error' : 'info', text_Heading);
+                return;
+            }
+
+            showNodeBanner('warning', 'Check the notes above the form.');
 
             const heading = document.createElement('p');
             heading.textContent = text_Heading;
@@ -7262,9 +7380,6 @@ const digiUser = (function () {
             title.append(name, state);
             const last = createNodeElement('p', 'digi-node-reason');
             const warnings = createNodeElement('ul', 'digi-node-warning');
-            const message = createNodeElement('p', 'digi-node-reason');
-            message.setAttribute('role', 'status');
-            message.hidden = true;
             // The panel and the list a run's Details show under Parameters.
             const parameters = createNodeElement('div', 'digi-node-job-details digi-node-setup-details');
             parameters.hidden = true;
@@ -7276,13 +7391,11 @@ const digiUser = (function () {
             const planNote = createNodeElement('p', 'digi-node-reason');
             planNote.hidden = true;
 
-            function say(text) {
-                message.textContent = text;
-                message.hidden = !text;
+            function say(text, isDone) {
+                showNodeBanner(isDone ? 'success' : 'error', text);
             }
 
             function open() {
-                say('');
                 if (choices === null) {
                     say('The scripts are not loaded yet.');
                 } else if (!openSetup(item)) {
@@ -7291,7 +7404,6 @@ const digiUser = (function () {
             }
 
             const runButton_Setup = createNodeButton('Run', async function () {
-                say('');
                 // Without SetupConfirmed the request must be the setup as it is, and the server refuses
                 // it with 409 when anything differs from the last run.
                 const setup = item.NodeRunSetup;
@@ -7316,7 +7428,7 @@ const digiUser = (function () {
                 }
 
                 if (result.ok) {
-                    say('Started. Follow it under Jobs.');
+                    say('Started. Follow it under Jobs.', true);
                     await poll.refresh();
                     await loadSetups();
                     return;
@@ -7372,7 +7484,7 @@ const digiUser = (function () {
             const actions = createNodeElement('span', 'digi-node-row-actions');
             actions.append(runButton_Setup, openButton, deleteButton, toggle);
             head.append(title, actions);
-            row.append(head, last, warnings, planNote, message, parameters);
+            row.append(head, last, warnings, planNote, parameters);
 
             function update(value) {
                 item = value;
@@ -7747,7 +7859,7 @@ const digiUser = (function () {
         const periodNote = section.querySelector('[data-role="period-note"]');
         const readAllButton = section.querySelector('[data-role="read-all"]');
         const olderButton = section.querySelector('[data-role="older"]');
-        const messageElement = section.querySelector('[data-role="message"]');
+        createNodeBannerHost();
 
         if (categoryFilter && categoryFilter.options.length === 0) {
             categoryFilter.appendChild(new Option('Every category', ''));
@@ -7772,11 +7884,7 @@ const digiUser = (function () {
         let disputedMachines = new Set();
 
         function say(message, isError) {
-            if (messageElement) {
-                messageElement.textContent = message;
-                messageElement.classList.toggle('text-danger', !!isError);
-                messageElement.hidden = !message;
-            }
+            showNodeBanner(isError ? 'error' : 'success', message);
         }
 
         function filters() {
