@@ -2012,8 +2012,9 @@
     visibility: hidden;
 }
 
-/* Pause stands in the column of Delete: a run that can be paused has not ended, so it has no Delete. */
-.settings-panel.digi-node-panel .digi-node-row-actions .digi-node-pause:not([hidden]) + .digi-node-delete[hidden] {
+/* Pause, and Cancel of a script, stand in the column of Delete: such a run has not ended, so it has no Delete. */
+.settings-panel.digi-node-panel .digi-node-row-actions .digi-node-pause:not([hidden]) + .digi-node-delete[hidden],
+.settings-panel.digi-node-panel .digi-node-row-actions .digi-node-cancel:not([hidden]) + .digi-node-delete[hidden] {
     display: none !important;
 }
 

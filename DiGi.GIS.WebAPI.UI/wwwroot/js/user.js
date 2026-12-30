@@ -2280,6 +2280,7 @@ const digiUser = (function () {
         trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v5', 'M14 11v5'],
         question: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3', 'M12 17h.01'],
         pause: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'M10 15V9', 'M14 15V9'],
+        cancel: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'm9 9 6 6', 'm15 9-6 6'],
         resume: ['M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z', 'm10 8 6 4-6 4z'],
         check: ['m5 12 5 5 9-10'],
         battery: ['M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z', 'M22 11v2', 'M6 11v2', 'M10 11v2'],
@@ -5452,6 +5453,11 @@ const digiUser = (function () {
             return linkedJob;
         }
 
+        // Every cancel asks first: what is canceled cannot be resumed.
+        function confirmNodeCancel(name) {
+            return window.confirm(`Cancel the run of "${name}"? It stops and cannot be resumed.`);
+        }
+
         // Removes an ended job or workflow for good (05 §5). The server says what has ended.
         function createDeleteRunButton(kind, current, question, say) {
             return createNodeIconButton('trash', 'Delete this run', async function () {
@@ -5865,24 +5871,34 @@ const digiUser = (function () {
             });
             memoryItem.hidden = true;
 
-            const cancelItem = menu.add('Cancel the run', async function () {
+            async function cancel() {
                 say('');
+                const id = job.Id;
+                if (!confirmNodeCancel(name.textContent)) {
+                    return;
+                }
+
                 // The wire name of UserNodeJobCancelParameter.
-                const answer = await postNodeJson(`${baseUrl()}/user/nodes/jobs/cancel`, { Id: job.Id });
+                const answer = await postNodeJson(`${baseUrl()}/user/nodes/jobs/cancel`, { Id: id });
                 if (!answer.ok && answer.status !== 401) {
                     say('The run could not be canceled. Try again.');
                 }
 
                 await poll.refresh();
-            });
+            }
+
+            const cancelItem = menu.add('Cancel the run', cancel);
             const planNote = menu.addHint();
 
             const deleteButton = createDeleteRunButton('jobs', function () { return job; }, function () {
                 return `Delete this run of "${name.textContent}"? Its log, result and files are removed for good, also files you marked Keep. This cannot be undone.`;
             }, say);
 
+            // A script cannot be paused, so its cancel stands in the column where a workflow has Pause.
+            const cancelButton = createNodeIconButton('cancel', 'Cancel this run', cancel, 'digi-node-cancel');
+
             const actions = createNodeElement('span', 'digi-node-row-actions');
-            actions.append(menu.element, deleteButton, toggle.element);
+            actions.append(menu.element, cancelButton, deleteButton, toggle.element);
             head.append(dot, title, actions);
             row.append(head, line, approval.element, refusal, details.element);
 
@@ -5932,6 +5948,7 @@ const digiUser = (function () {
                 menu.button.setAttribute('aria-label', `Actions for ${packageName}`);
                 saveItem.hidden = !isEnded;
                 cancelItem.hidden = !(job.Status === 1 || job.Status === 2 || job.Status === 3 || job.Status === 4);
+                cancelButton.hidden = cancelItem.hidden;
                 rerunItem.hidden = !(job.Status === 11 || job.Status === 12 || job.Status === 13);
                 setNodePlanReason(rerunItem, planNote, rerunItem.hidden ? '' : nodePlanText([info.name]));
                 // A job of a workflow goes with its workflow.
@@ -6111,8 +6128,13 @@ const digiUser = (function () {
 
             const cancelItem = menu.add('Cancel the run', async function () {
                 say('');
+                const id = workflow.Id;
+                if (!confirmNodeCancel(name.textContent)) {
+                    return;
+                }
+
                 // The wire name of UserNodeWorkflowCancelParameter.
-                const answer = await postNodeJson(`${baseUrl()}/user/nodes/workflows/cancel`, { Id: workflow.Id });
+                const answer = await postNodeJson(`${baseUrl()}/user/nodes/workflows/cancel`, { Id: id });
                 if (!answer.ok && answer.status !== 401) {
                     say('The run could not be canceled. Try again.');
                 }
@@ -8012,6 +8034,10 @@ const digiUser = (function () {
             // The notice "a token asked to cancel" (NodeEventType 49) has its button here (19 §5).
             const cancelAskedButton = createNodeButton('Cancel the job', async function () {
                 const isWorkflow = !!event.WorkflowId;
+                if (!window.confirm(`Cancel this ${isWorkflow ? 'workflow' : 'job'}? It stops and cannot be resumed.`)) {
+                    return;
+                }
+
                 const result = await postNodeJson(`${baseUrl()}/user/nodes/${isWorkflow ? 'workflows' : 'jobs'}/cancel`, { Id: isWorkflow ? event.WorkflowId : event.JobId });
                 say(result.ok ? 'It is being cancelled.' : 'It could not be cancelled. It may have ended already.', !result.ok);
                 if (result.ok) {
