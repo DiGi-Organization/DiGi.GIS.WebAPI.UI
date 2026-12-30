@@ -3985,7 +3985,7 @@ const digiUser = (function () {
                 const counts = [[inState(3).length, 'busy'], [inState(5).length, 'offline or paused'], [inState(6).length, 'marked as disputed']]
                     .filter(function (item) { return item[0] > 0; })
                     .map(function (item) { return `${item[0]} ${item[1]}`; });
-                warnings.push(`No machine is free now: ${counts.join(', ')}. The run will wait.`);
+                warnings.push(`No machine is free now. ${counts.join(', ')}. The run will wait.`);
             }
         }
 
@@ -4250,6 +4250,17 @@ const digiUser = (function () {
         line.append(labelElement, valueElement);
         facts.appendChild(line);
         return valueElement;
+    }
+
+    // A message in the colours of its level: 'info' (blue), 'warning' (amber) or 'error' (red). The first sentence says
+    // what is the matter and stands out. The levels: DiGi.Maintenance "Coding - UI Styles.md".
+    function createNodeMessage(level, text) {
+        const message = createNodeElement('p', `digi-message digi-message-${level}`);
+        const end = text.indexOf('. ');
+        const heading = document.createElement('strong');
+        heading.textContent = end < 0 ? text : text.slice(0, end + 1);
+        message.append(heading, end < 0 ? '' : text.slice(end + 1));
+        return message;
     }
 
     // A titled part of the details of a run, hidden until it has something to show; action stands at the end of its title.
@@ -6472,10 +6483,7 @@ const digiUser = (function () {
             // Only "Any of my machines" (OwnNodes, 2) chooses among machines.
             const warnings = content.target === 2 ? nodeTargetWarnings(result.data) : [];
             for (const text of warnings) {
-                const paragraph = document.createElement('p');
-                paragraph.className = 'digi-node-warning';
-                paragraph.textContent = text;
-                estimateElement.appendChild(paragraph);
+                estimateElement.appendChild(createNodeMessage('warning', text));
             }
 
             for (const text of nodeEstimateLines(result.data, !!content.choice.trial)) {

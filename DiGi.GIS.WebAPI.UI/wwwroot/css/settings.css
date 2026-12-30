@@ -755,6 +755,35 @@
     background: var(--primary-color, #0078d4);
 }
 
+/* --- Messages by level, as the tray's banners (Style_Border_Banner...): blue informs, amber warns, red is an error
+   or a failure (DiGi.Maintenance "Coding - UI Styles.md"). --- */
+p.digi-message {
+    margin: 0 0 0.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid;
+    border-radius: 8px;
+    color: var(--text-dark, #333);
+}
+
+.digi-message strong {
+    font-weight: 600;
+}
+
+p.digi-message-info {
+    border-color: var(--primary-color, #0078d4);
+    background: var(--primary-light, #e1f0fe);
+}
+
+p.digi-message-warning {
+    border-color: #f9a825;
+    background: #fff8e1;
+}
+
+p.digi-message-error {
+    border-color: var(--danger-color, #dc3545);
+    background: #fdf0f1;
+}
+
 /* --- Banners: what stays wrong until it is resolved --- */
 .digi-node-banner {
     display: flex;
@@ -1235,6 +1264,11 @@
 
 .digi-node-estimate {
     margin-bottom: 0.75rem;
+}
+
+/* A message among the lines of the estimate keeps its own room. */
+.digi-node-estimate p.digi-message {
+    margin: 0.5rem 0;
 }
 
 .digi-node-estimate[hidden] {
