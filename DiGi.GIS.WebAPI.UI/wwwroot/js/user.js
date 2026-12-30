@@ -7257,8 +7257,14 @@ const digiUser = (function () {
             const message = createNodeElement('p', 'digi-node-reason');
             message.setAttribute('role', 'status');
             message.hidden = true;
-            const parameters = createNodeElement('div', 'digi-node-job-details');
+            // The panel and the list a run's Details show under Parameters.
+            const parameters = createNodeElement('div', 'digi-node-job-details digi-node-setup-details');
             parameters.hidden = true;
+            const parametersElement = createNodeElement('div', 'digi-node-job-facts');
+            const parametersBlock = createNodeBlock('Parameters', parametersElement);
+            parametersBlock.element.hidden = false;
+            parameters.appendChild(parametersBlock.element);
+            let parametersShown = null;
             const planNote = createNodeElement('p', 'digi-node-reason');
             planNote.hidden = true;
 
@@ -7395,7 +7401,33 @@ const digiUser = (function () {
                 setNodePlanReason(runButton_Setup, planNote, choicePlanText(setup.WorkflowName ? `workflow:${setup.WorkflowName}@${item.Version}` : item.PackageId));
                 // Unavailable is the server's NodeRunSetupChange 6.
                 openButton.hidden = differences.some(function (difference) { return difference.Change === 6; });
-                parameters.textContent = nodeInputText(setup.ParametersJson) || 'No parameters.';
+                showSetupParameters();
+            }
+
+            // Rebuilt only on a change, so county names do not flash back to identifiers. The titles come from the
+            // schema, which may arrive after the setup itself.
+            function showSetupParameters() {
+                const setup = item.NodeRunSetup;
+                const schemaJson = setup.WorkflowName
+                    ? context.schemaOf(setup.WorkflowName, item.Version)
+                    : scriptSchemaOf(item.PackageId, setup.PackageName);
+                const signature = JSON.stringify([setup.ParametersJson, schemaJson]);
+                if (signature === parametersShown) {
+                    return;
+                }
+
+                parametersShown = signature;
+                if (!showNodeParameters(parametersElement, setup.ParametersJson, schemaJson) || !parametersElement.hasChildNodes()) {
+                    parametersElement.textContent = 'No parameters.';
+                }
+            }
+
+            // The schema of a script as the run form offers it: the version the setup runs, or another of the same name.
+            function scriptSchemaOf(packageId, packageName) {
+                const packages = (choices || []).filter(function (choice) { return !!choice.nodePackage; });
+                const choice = packages.find(function (choice) { return choice.value === packageId; })
+                    || packages.find(function (choice) { return (choice.nodePackage.Manifest || {}).Name === packageName; });
+                return choice ? (choice.nodePackage.Manifest || {}).ParametersJson || null : null;
             }
 
             return { element: row, update: update };

@@ -957,7 +957,8 @@
 
 /* The names of the facts and of the parameters stand in one column, and a long one wraps. */
 @media (min-width: 601px) {
-    .digi-node-sheet .digi-node-detail-label {
+    .digi-node-sheet .digi-node-detail-label,
+    .digi-node-setup-details .digi-node-detail-label {
         flex: 0 0 min(12rem, 40%);
         overflow-wrap: anywhere;
     }
@@ -1380,8 +1381,10 @@
     overflow-wrap: anywhere;
 }
 
-/* Opened under a row of the job list it is the panel a machine's details are; the Details dialog is plain. */
-#jobs .digi-node-job > .digi-node-job-details {
+/* Opened under a row of the job list or of the saved setups it is the panel a machine's details are; the Details
+   dialog is plain. */
+#jobs .digi-node-job > .digi-node-job-details,
+.digi-node-job > .digi-node-setup-details {
     margin-top: 0.75rem;
     padding: 0.75rem 1rem;
     background: var(--bg-table-zebra, #f8f9fa);
@@ -1394,6 +1397,13 @@
     margin-top: 1rem;
     padding-top: 1rem;
     border-top: 1px solid var(--border-color-light, #e0e0e0);
+}
+
+/* A panel that begins with a part needs no line above it. */
+.digi-node-job-details > .digi-node-job-block:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
 }
 
 /* The title of a part on the left, what it offers on the right. */
