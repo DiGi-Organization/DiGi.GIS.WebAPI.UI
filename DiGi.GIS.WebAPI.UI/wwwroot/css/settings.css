@@ -1487,6 +1487,29 @@ p.digi-message-error {
     opacity: 1;
 }
 
+/* The amber "!" after the name of a saved setup that cannot be run: the "?" help with another sign. */
+.digi-node-setup-title {
+    position: relative;
+}
+
+.digi-node-help-warning {
+    margin: 0;
+}
+
+.digi-node-help-warning .digi-node-help-button {
+    color: #e09100;
+}
+
+.digi-node-row-actions .digi-node-icon:disabled {
+    background: transparent;
+    cursor: default;
+    opacity: 0.35;
+}
+
+.digi-node-menu-item[hidden] {
+    display: none;
+}
+
 .digi-node-parameter-marked {
     padding-left: 0.5rem;
     border-left: 3px solid #b45309;

@@ -1462,7 +1462,8 @@ const digiUser = (function () {
             const isFocused = document.activeElement === button;
             button.disabled = true;
             await action();
-            button.disabled = false;
+            // The action may have found that the button cannot be pressed any more.
+            button.disabled = button.dataset.blocked === 'true';
             // Disabling it took the focus away; whoever pressed it with the keyboard goes on from here.
             if (isFocused && document.activeElement === document.body) {
                 button.focus();
@@ -7374,12 +7375,11 @@ const digiUser = (function () {
 
             const row = createNodeElement('div', 'digi-node-job');
             const head = createNodeElement('div', 'digi-node-job-head');
-            const title = createNodeElement('span', 'digi-node-job-title');
+            const title = createNodeElement('span', 'digi-node-job-title digi-node-setup-title');
             const name = createNodeElement('span', 'digi-node-name');
             const state = createNodeElement('span', 'digi-node-job-state');
             title.append(name, state);
             const last = createNodeElement('p', 'digi-node-reason');
-            const warnings = createNodeElement('ul', 'digi-node-warning');
             // The panel and the list a run's Details show under Parameters.
             const parameters = createNodeElement('div', 'digi-node-job-details digi-node-setup-details');
             parameters.hidden = true;
@@ -7403,7 +7403,7 @@ const digiUser = (function () {
                 }
             }
 
-            const runButton_Setup = createNodeButton('Run', async function () {
+            const runButton_Setup = createNodeIconButton('resume', 'Run this setup', async function () {
                 // Without SetupConfirmed the request must be the setup as it is, and the server refuses
                 // it with 409 when anything differs from the last run.
                 const setup = item.NodeRunSetup;
@@ -7448,9 +7448,11 @@ const digiUser = (function () {
                 }
             });
 
-            const openButton = createNodeButton('Open', async function () { open(); }, 'gis-button-secondary');
-
-            const deleteButton = createNodeIconButton('trash', 'Delete this setup', async function () {
+            const menu = createNodeRowMenu(function () { });
+            menu.button.title = 'More actions';
+            menu.button.setAttribute('aria-label', 'More actions');
+            const openItem = menu.add('Open', async function () { open(); });
+            menu.add('Delete', async function () {
                 const setup = item.NodeRunSetup;
                 if (!window.confirm(`Delete the saved setup "${setup.Name}"? Runs made from it stay.`)) {
                     return;
@@ -7468,7 +7470,7 @@ const digiUser = (function () {
                 } else if (result.status !== 401) {
                     say('The setup could not be deleted. Try again later.');
                 }
-            }, 'digi-node-delete');
+            });
 
             const toggle = createNodeElement('button', 'digi-node-icon digi-node-toggle');
             toggle.type = 'button';
@@ -7482,9 +7484,36 @@ const digiUser = (function () {
             });
 
             const actions = createNodeElement('span', 'digi-node-row-actions');
-            actions.append(runButton_Setup, openButton, deleteButton, toggle);
+            actions.append(menu.element, runButton_Setup, toggle);
             head.append(title, actions);
-            row.append(head, last, warnings, planNote, parameters);
+            row.append(head, last, planNote, parameters);
+
+            // The amber "!" after the name says why the setup cannot be run. Rebuilt only on a change, so that a poll
+            // does not close what is being read.
+            let reasonShown = '';
+            let reasonMark = null;
+
+            function showSetupReason(reason) {
+                const text = reason ? `${item.NodeRunSetup.Name}\n${reason}` : '';
+                if (text === reasonShown) {
+                    return;
+                }
+
+                reasonShown = text;
+                if (reasonMark) {
+                    reasonMark.remove();
+                    reasonMark = null;
+                }
+
+                if (reason) {
+                    reasonMark = createNodeHelp(item.NodeRunSetup.Name, reason);
+                    reasonMark.classList.add('digi-node-help-warning');
+                    const button = reasonMark.querySelector('button');
+                    button.replaceChildren(createNodeIcon('error'));
+                    button.setAttribute('aria-label', `Why ${item.NodeRunSetup.Name} cannot be run`);
+                    title.insertBefore(reasonMark, state);
+                }
+            }
 
             function update(value) {
                 item = value;
@@ -7508,19 +7537,16 @@ const digiUser = (function () {
                     last.textContent = 'Not run yet.';
                 }
 
-                warnings.textContent = '';
-                for (const difference of differences) {
-                    const line = document.createElement('li');
-                    line.textContent = difference.Message;
-                    warnings.appendChild(line);
-                }
-
-                warnings.hidden = differences.length === 0;
+                showSetupReason(differences.map(function (difference) { return difference.Message; }).join(' '));
                 // A setup that differs from its last run is only opened, so the user sees what changed.
-                runButton_Setup.hidden = differences.length > 0;
-                setNodePlanReason(runButton_Setup, planNote, choicePlanText(setup.WorkflowName ? `workflow:${setup.WorkflowName}@${item.Version}` : item.PackageId));
+                const planReason = choicePlanText(setup.WorkflowName ? `workflow:${setup.WorkflowName}@${item.Version}` : item.PackageId);
+                setNodePlanReason(runButton_Setup, planNote, planReason);
+                const isChanged = differences.length > 0;
+                runButton_Setup.dataset.blocked = isChanged ? 'true' : '';
+                runButton_Setup.disabled = isChanged || !!planReason;
+                runButton_Setup.title = planReason || (isChanged ? 'Open this setup first: it changed' : 'Run this setup');
                 // Unavailable is the server's NodeRunSetupChange 6.
-                openButton.hidden = differences.some(function (difference) { return difference.Change === 6; });
+                openItem.hidden = differences.some(function (difference) { return difference.Change === 6; });
                 showSetupParameters();
             }
 
