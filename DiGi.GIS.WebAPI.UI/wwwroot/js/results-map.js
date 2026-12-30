@@ -60,6 +60,8 @@
     // ----- the data -----
 
     let workflow = null;
+    // The name a person reads, from the list of workflows; null until read or when the workflow has none.
+    let workflowDisplayName = null;
     let workflowDetails = null;
     let parameters = {};
     let countyIds = [];
@@ -623,7 +625,7 @@
         if (states[index] === stateFinished) {
             rows.push([valueLabel(), `${formatNumber(values[index])} ${unit()}`.trim()]);
         }
-        rows.push(['Run', `${workflow.Name} ${workflow.Version}, started ${formatTime(workflow.CreatedAt)}`]);
+        rows.push(['Run', `${workflowTitle()} (${workflow.Version}), started ${formatTime(workflow.CreatedAt)}`]);
 
         const show = function (items) {
             list.textContent = '';
@@ -663,8 +665,21 @@
 
     // ----- the run -----
 
+    function workflowTitle() {
+        return workflowDisplayName || workflow.Name || 'Workflow';
+    }
+
+    // The run holds only the name the server matches by; the list of workflows says what a person calls it.
+    async function readWorkflowDisplayName() {
+        const result = await readRelay(`${base}/user/nodes/workflows/definitions`);
+        const definition = ((result.data && result.data.NodeWorkflows) || []).find(function (item) {
+            return item.Name === workflow.Name && item.DisplayName;
+        });
+        workflowDisplayName = definition ? definition.DisplayName : null;
+    }
+
     function renderRun() {
-        const item = declarations.length > 0 ? valueLabel() : (workflow.Name || 'Workflow');
+        const item = declarations.length > 0 ? valueLabel() : workflowTitle();
         element('results-title').textContent = `${item}: results map`;
 
         // How much of the area has a value: a trial takes only a few buildings, which is no failure of the others.
@@ -674,7 +689,7 @@
         progress.hidden = progress.textContent === '';
 
         element('results-run').textContent = [
-            `${workflow.Name} ${workflow.Version}`,
+            `${workflowTitle()} (${workflow.Version})`,
             `started ${formatTime(workflow.CreatedAt)}`,
             // Running, waiting for a machine or paused: the service has one status for the three, and user.js tells them apart.
             digiUser.nodeWorkflowActivityText(workflow, workflowDetails) || statusTexts[workflow.Status] || ''
@@ -922,7 +937,7 @@
 
         function renderTitle() {
             const radii = Array.isArray(parameters.radii) ? `radii ${parameters.radii.join(', ')} m` : '';
-            title.textContent = [declarations.length > 0 ? valueLabel() : workflow.Name, areaName(countyId), radii].filter(Boolean).join(' · ');
+            title.textContent = [declarations.length > 0 ? valueLabel() : workflowTitle(), areaName(countyId), radii].filter(Boolean).join(' · ');
         }
 
         // The age of the counts. Within the hour the service keeps them there is nothing to ask for, so the button
@@ -1161,6 +1176,7 @@
         }
 
         parameters = readParameters(result.data.ParametersJson);
+        await readWorkflowDisplayName();
         countyIds = Array.from(new Set((Array.isArray(parameters.countyIds) ? parameters.countyIds : []).filter(function (item) { return Number.isInteger(item) && item > 0; })));
         renderRun();
         if (countyIds.length === 0) {
