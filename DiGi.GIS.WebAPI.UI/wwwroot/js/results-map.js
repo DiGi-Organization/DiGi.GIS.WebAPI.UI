@@ -34,7 +34,7 @@
 
     // The wire numbers of NodeJobStatus and NodeWorkflowStatus (shared), NodeMapCheck and PackageMapScale.
     const statusSucceeded = 10;
-    const statusTexts = { 1: 'Queued', 3: 'Running', 6: 'Waiting for approval', 10: 'Finished', 11: 'Failed', 12: 'Canceled', 13: 'Expired' };
+    const statusTexts = { 1: 'Queued', 3: 'Running', 6: 'Waiting for approval', 10: 'Finished', 11: 'Failed', 12: 'Cancelled', 13: 'Expired' };
     const checkAccepted = 2;
     const checkRejected = 3;
     const scaleDiverging = 2;
@@ -297,12 +297,11 @@
         return !!workflow && workflow.Status >= statusSucceeded;
     }
 
-    function waitingText() {
-        return isEnded() ? 'Not calculated' : 'Waiting';
-    }
+    // Also while the run goes on: the page cannot tell which buildings the run takes, so it promises none.
+    const waitingText = 'Not calculated';
 
     function stateText(index) {
-        return states[index] === stateFinished ? 'Finished' : states[index] === stateFailed ? 'Failed' : waitingText();
+        return states[index] === stateFinished ? 'Finished' : states[index] === stateFailed ? 'Failed' : waitingText;
     }
 
     function renderLegend() {
@@ -331,7 +330,7 @@
 
         const items = [
             ['results-swatch-finished', `Finished: ${count[stateFinished].toLocaleString()}`],
-            ['results-swatch-waiting', `${waitingText()}: ${count[stateWaiting].toLocaleString()}`],
+            ['results-swatch-waiting', `${waitingText}: ${count[stateWaiting].toLocaleString()}`],
             ['results-swatch-failed', `Failed: ${count[stateFailed].toLocaleString()}`]
         ];
         const list = text('ul', '', 'results-legend-states');
@@ -993,6 +992,13 @@
             label.append(checkbox, document.createTextNode(' calculate these too'));
             add('Unknown age', overview.UnknownAgeCount, 'Stored without a note of what it was calculated from', label);
             body.appendChild(list);
+
+            // The comparison and the map read the buildings separately, so their totals can differ.
+            const compared = (overview.UpToDateCount || 0) + (overview.ChangedCount || 0) + (overview.MissingCount || 0) + (overview.UnknownAgeCount || 0);
+            const drawn = buildings.filter(function (building) { return building.countyId === countyId; }).length;
+            if (compared !== drawn) {
+                body.appendChild(text('p', `This comparison counts ${compared.toLocaleString()} buildings and the map draws ${drawn.toLocaleString()}. The two lists are read separately, so a building can be in one only.`, 'results-muted'));
+            }
 
             if (overview.IsSharedDataWriter === false) {
                 body.appendChild(text('p', 'Your account does not write shared results: what you calculate stays private.', 'results-muted'));
