@@ -28,23 +28,23 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
 
         /// <summary>
         /// Renders the results map of one workflow.
-        /// <para>Only the signed-in owner of a workflow can read it, so a visitor without a session is sent to sign in and back.</para>
+        /// <para>Only the signed-in owner of a workflow can read it, so a visitor without a session, or with one that ended, is sent to sign in and back.</para>
         /// </summary>
         /// <param name="id">The workflow.</param>
-        /// <returns>An <see cref="IActionResult"/> holding the page, a 400 Bad Request without an identifier, or a redirect to the sign-in page carrying this address as <c>returnUrl</c>.</returns>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the page, a 400 Bad Request without an identifier, a redirect to the sign-in page carrying this address as <c>returnUrl</c>, or 503 when the session cannot be checked.</returns>
         [HttpGet("")]
-        public IActionResult Map([FromQuery(Name = "id")] Guid? id)
+        public async Task<IActionResult> MapAsync([FromQuery(Name = "id")] Guid? id, CancellationToken cancellationToken = default)
         {
             if (id is not Guid id_Temp || id_Temp == Guid.Empty)
             {
                 return BadRequest();
             }
 
-            if (DiGi.User.WebAPI.UI.Query.UserTokenString(HttpContext) is null)
+            IActionResult? actionResult = await DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(this, httpClientFactory, cancellationToken);
+            if (actionResult is not null)
             {
-                string returnUrl = Request.Path.Value + Request.QueryString.Value;
-
-                return Redirect(Url.Content("~/login") + "?returnUrl=" + Uri.EscapeDataString(returnUrl));
+                return actionResult;
             }
 
             return View("View", new NodesMapViewModel(id_Temp));

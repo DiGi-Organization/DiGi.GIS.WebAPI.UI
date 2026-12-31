@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace DiGi.GIS.WebAPI.UI.Controllers
 {
@@ -8,12 +11,15 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
     [Route("")]
     public class HomeController : Controller
     {
+        private readonly IHttpClientFactory httpClientFactory;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="HomeController"/> class.
-        /// <para>The landing pages carry no data of their own, so nothing is injected here.</para>
         /// </summary>
-        public HomeController()
+        /// <param name="httpClientFactory">The factory of the client the session of the GIS Assistant page is checked with; the other pages ask nothing.</param>
+        public HomeController(IHttpClientFactory httpClientFactory)
         {
+            this.httpClientFactory = httpClientFactory;
         }
 
         // This action will trigger for: gis.digiproject.uk/
@@ -46,19 +52,15 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
         /// <para>The page carries no conversation of its own: its script continues the one whose id the opening window
         /// left in session storage, which a browser copies into a window opened by script.</para>
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the assistant view, or a redirect to the sign-in page for an anonymous visitor.</returns>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the assistant view, a redirect to the sign-in page without a session or with one that ended, or 503 when the session cannot be checked.</returns>
         [HttpGet("assistant")]
-        public IActionResult Assistant()
+        public async Task<IActionResult> AssistantAsync(CancellationToken cancellationToken = default)
         {
-            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
-            if (string.IsNullOrWhiteSpace(tokenString))
+            IActionResult? actionResult = await DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(this, httpClientFactory, cancellationToken);
+            if (actionResult is not null)
             {
-                // The sign-in pattern of OrtoDataController.Start: only an address inside this application is ever
-                // returned to, so a crafted address cannot turn this redirect into an open redirector.
-                string returnUrl = HttpContext.Request.Path + HttpContext.Request.QueryString;
-                string loginUrl = Url.Content("~/login") + "?returnUrl=" + Uri.EscapeDataString(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
-
-                return Redirect(loginUrl);
+                return actionResult;
             }
 
             return View();

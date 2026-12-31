@@ -117,8 +117,7 @@
     }
 
     function showStatus(message) {
-        elements.status.textContent = message;
-        elements.status.hidden = false;
+        elements.status.hidden = !digiUser.writeMessage(elements.status, message);
     }
 
     function hideStatus() {
@@ -151,7 +150,7 @@
         }
 
         if (status === 401) {
-            return 'Your session has expired. Sign in again.';
+            return digiUser.sessionRefusedText;
         }
 
         return `${what} failed (status ${status}).`;
@@ -390,7 +389,8 @@
 
             let response;
             try {
-                response = await digiUser.fetchWithAuth(getResolvedUrl('/buildingshape/label'), {
+                // Kept and sent again when the session has ended meanwhile.
+                response = await digiUser.saveWithAuth(getResolvedUrl('/buildingshape/label'), {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body)
@@ -572,6 +572,24 @@
         if (button) {
             event.preventDefault();
             saveLabel(Number(button.dataset.shape));
+        }
+    });
+
+    // A label is saved by the click that picks it (saveWithAuth); only a note can be typed and not saved yet.
+    digiUser.registerUnsavedWork(function () {
+        const entry = historyIndex === null ? null : history[historyIndex];
+        return current !== null && elements.note.value.trim() !== (entry ? entry.note || '' : '');
+    });
+
+    // What failed to load while the session was over.
+    document.addEventListener('digi:signed-in', function () {
+        if (busy) {
+            return; // a waiting label goes on by itself and reads all of it again
+        }
+
+        loadProgress();
+        if (current !== null && elements.image.hidden) {
+            loadImage(current);
         }
     });
 

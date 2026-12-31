@@ -5,7 +5,8 @@
  *
  * The layout renders the button and the panel for signed-in visitors only; the button (and the home page button) is
  * shown once harness/harnesschat/configuration reports the assistant enabled for this user. Requests go through
- * digiUser.fetchWithAuth, so an expired token is refreshed once before a 401 is reported.
+ * digiUser, so an expired token is refreshed once before a 401 is reported. An ended session is dealt with by user.js:
+ * a message being written or sent counts as unsaved work, and one being sent goes out after a new sign-in.
  *
  * Opening the assistant in a new window continues the conversation: its id lives in sessionStorage
  * (gis.harness.session), which a browser copies into a window opened by window.open without noopener. The server
@@ -33,9 +34,16 @@
     const openKey = 'gis.harness.open';
 
     // digiUser is a top-level const of user.js: a global binding, but not a property of window.
-    const fetchFunction = (url, init) => (typeof digiUser !== 'undefined' && digiUser.fetchWithAuth)
-        ? digiUser.fetchWithAuth(url, init)
-        : window.fetch(url, init);
+    const fetchFunction = (url, init) => {
+        if (typeof digiUser === 'undefined') {
+            return window.fetch(url, init);
+        }
+
+        // The two requests a sent message consists of; its text has left the box by then.
+        return init && init.method === 'POST' && /\/(sessions|messages)$/.test(url)
+            ? digiUser.saveWithAuth(url, init)
+            : digiUser.fetchWithAuth(url, init);
+    };
 
     // The chat server does not know the user's machines; this site does. A machine gone from the list was removed.
     async function resolveProviders(providers) {
@@ -62,6 +70,13 @@
     }
 
     function createChat(container) {
+        if (typeof digiUser !== 'undefined') {
+            digiUser.registerUnsavedWork(() => {
+                const input = container.querySelector('.harness-chat-input');
+                return !!input && input.value.trim() !== '';
+            });
+        }
+
         return window.DiGiHarnessChat.create(container, {
             baseUrl: baseUrl,
             fetch: fetchFunction,
@@ -139,27 +154,18 @@
         // Copied from the opener, the panel's open flag would pop the panel open on the next page of this window.
         writeOpen(false);
 
-        // This page has no site header, so nothing else offers the way back in once the session is over (user.js).
-        document.addEventListener('digi:signed-out', () => {
-            if (!notice) {
-                return;
-            }
-
-            showNotice('Your session has ended. ');
-            const link = document.createElement('a');
-            link.href = `${appBaseUrl}/login?returnUrl=${encodeURIComponent(assistantPath)}`;
-            link.textContent = 'Log in';
-            notice.appendChild(link);
-        });
+        let ended = false;
+        document.addEventListener('digi:signed-out', () => { ended = true; });
 
         const chat = createChat(container);
         chat.loadConfiguration().then(configuration => {
             if (!configuration || !configuration.Enabled) {
-                container.hidden = true;
-                if (notice && !notice.hidden) {
-                    // The session is over: that notice says what to do.
+                if (ended) {
+                    // The page is being left for the sign-in page, which returns here (user.js).
                     return;
                 }
+
+                container.hidden = true;
 
                 showNotice(configuration
                     ? 'The GIS Assistant is not available for this account.'
@@ -252,20 +258,42 @@
             }
         });
 
-        chat.loadConfiguration().then(configuration => {
-            if (!configuration || !configuration.Enabled) {
-                return;
-            }
+        function offer() {
+            chat.loadConfiguration().then(configuration => {
+                if (ended || !configuration || !configuration.Enabled) {
+                    return;
+                }
 
-            toggle.hidden = false;
+                toggle.hidden = false;
+                if (homeButton) {
+                    homeButton.hidden = false;
+                }
+
+                if (readOpen()) {
+                    setOpen(true);
+                }
+            });
+        }
+
+        // A conversation does not stay on screen after its session. The panel is only put away: a message in it is
+        // kept, and it opens again where it was once the visitor has signed in again.
+        let ended = false;
+        document.addEventListener('digi:signed-out', () => {
+            const open = !panel.hidden;
+            ended = true;
+            setOpen(false);
+            writeOpen(open);
+            toggle.hidden = true;
             if (homeButton) {
-                homeButton.hidden = false;
-            }
-
-            if (readOpen()) {
-                setOpen(true);
+                homeButton.hidden = true;
             }
         });
+        document.addEventListener('digi:signed-in', () => {
+            ended = false;
+            offer();
+        });
+
+        offer();
     }
 
     if (host && host.dataset.standalone === 'true') {

@@ -4,7 +4,7 @@
 
     // Whether a session is being shown, the _Layout.cshtml check: the Orto Data entry is a signed-in
     // feature, so it is rendered only for a visitor who has one.
-    bool ortodataSignedIn = Context.Request.Cookies.ContainsKey(DiGi.GIS.WebAPI.UI.Constants.Default.UserTokenCookieName);
+    bool ortodataSignedIn = DiGi.User.WebAPI.UI.Query.IsSignedIn(Context);
 }
 
 <div class="gis-home-container">

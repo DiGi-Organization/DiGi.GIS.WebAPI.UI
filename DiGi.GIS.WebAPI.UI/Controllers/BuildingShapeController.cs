@@ -15,7 +15,7 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
 {
     /// <summary>
     /// Provides the Building Shape labelling page (DiGi.GIS.WebAPI.UI#86) and the endpoints it uses, each relaying to <c>gis/buildingshape</c> of the GIS Web API with the visitor's session presented as a bearer token.
-    /// <para>The page is part of the Building Shape Accuracy feature (DiGi.GIS#12): a signed-in annotator labels the footprints of the fixed sample <see cref="Constants.Default.BuildingShapeSampleKey"/> one by one, blind to the solver's answer. The page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (<c>wwwroot/js/user.js</c>).</para>
+    /// <para>The page is part of the Building Shape Accuracy feature (DiGi.GIS#12): a signed-in annotator labels the footprints of the fixed sample <see cref="Constants.Default.BuildingShapeSampleKey"/> one by one, blind to the solver's answer. The page action checks the session with the user service (<c>Modify.RequireSessionAsync</c> of DiGi.User.WebAPI.UI), and every other action answers 401 without one, which <c>wwwroot/js/user.js</c> deals with.</para>
     /// <para>The relays store nothing and reinterpret nothing but one status: an upstream 404 of the next-item read means the annotator has labelled every item, answered here as the empty object <c>{}</c> so the page shows its finished state instead of an error. Every other status passes through; a service that answered nothing at all is 503.</para>
     /// </summary>
     [Route("[controller]")]
@@ -33,21 +33,17 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
         }
 
         /// <summary>
-        /// Returns the Building Shape labelling page, or redirects an anonymous visitor to the sign-in page.
+        /// Returns the Building Shape labelling page, for a visitor whose session the user service accepts.
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the labelling view, or a redirect to the sign-in page.</returns>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the labelling view, a redirect to the sign-in page without a session or with one that ended, or 503 when the session cannot be checked.</returns>
         [HttpGet("")]
-        public IActionResult Start()
+        public async Task<IActionResult> StartAsync(CancellationToken cancellationToken = default)
         {
-            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
-            if (string.IsNullOrWhiteSpace(tokenString))
+            IActionResult? actionResult = await DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(this, httpClientFactory, cancellationToken);
+            if (actionResult is not null)
             {
-                // Only an address inside this application is ever returned to (UserController.Login), so a crafted
-                // address cannot turn this redirect into an open redirector.
-                string returnUrl = HttpContext.Request.Path + HttpContext.Request.QueryString;
-                string loginUrl = Url.Content("~/login") + "?returnUrl=" + Uri.EscapeDataString(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
-
-                return Redirect(loginUrl);
+                return actionResult;
             }
 
             return View();

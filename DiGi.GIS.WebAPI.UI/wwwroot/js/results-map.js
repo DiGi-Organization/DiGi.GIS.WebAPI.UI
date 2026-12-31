@@ -109,8 +109,7 @@
 
     function showStatus(message) {
         const status = element('results-status');
-        status.textContent = message || '';
-        status.hidden = !message;
+        status.hidden = !digiUser.writeMessage(status, message);
     }
 
     function formatNumber(value) {
@@ -164,11 +163,12 @@
         return result;
     }
 
-    function signIn() {
-        window.location.assign(`${base}/login?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-    }
-
+    // An ended session is dealt with by user.js; the rounds go on and find the new one by themselves.
     function refusalText(status) {
+        if (status === 401) {
+            return digiUser.sessionRefusedText;
+        }
+
         if (status === 404) {
             return 'This workflow was not found, or the service does not offer the map yet.';
         }
@@ -800,10 +800,6 @@
 
         const wasEnded = isEnded();
         const state = await readWorkflow();
-        if (state.status === 401) {
-            signIn();
-            return;
-        }
 
         // A run that ended while the page was open has stored results, also when it failed or was cancelled half-way;
         // a trial stores none.
@@ -823,11 +819,6 @@
             const result = await readRelay(`${base}/user/nodes/workflows/map?${query.join('&')}`);
             if (generation_Round !== generation) {
                 break;
-            }
-
-            if (result.status === 401) {
-                signIn();
-                return;
             }
 
             if (!result.ok || !result.data) {
@@ -1162,11 +1153,6 @@
 
     async function load() {
         const result = await readWorkflow();
-        if (result.status === 401) {
-            signIn();
-            return;
-        }
-
         if (!result.ok || !workflow) {
             showStatus(refusalText(result.status));
             if (result.status !== 404) {

@@ -55,6 +55,8 @@
     // The on-screen answer: { year, relation } with relation 0 exact / 1 at-or-before / 2 after,
     // or null for no answer. The bound buttons are selections like a card is.
     let selection = null;
+    // The answer on screen that needs no saving: the one on record in direct mode, or the one just saved.
+    let selection_Saved = null;
     let busy = false;
 
     function parseCountyIds() {
@@ -117,8 +119,7 @@
     }
 
     function showStatus(message) {
-        elements.status.textContent = message;
-        elements.status.hidden = false;
+        elements.status.hidden = !digiUser.writeMessage(elements.status, message);
     }
 
     function hideStatus() {
@@ -250,6 +251,7 @@
         elements.notVisible.disabled = boundDisabled;
 
         setSelection(null);
+        selection_Saved = null;
         hideStatus();
         elements.empty.hidden = true;
         elements.grid.hidden = false;
@@ -268,7 +270,18 @@
             } else if (state.years.indexOf(selected.year) !== -1) {
                 selectCard(selected.year);
             }
+
+            selection_Saved = selection;
         }
+    }
+
+    /** The end of a sentence about a refused request: its status, or the way to sign in again. */
+    function refusalText(status) {
+        return status === 401 ? `. ${digiUser.sessionRefusedText}` : ` (status ${status}).`;
+    }
+
+    function isUnsaved() {
+        return selection !== null && (selection_Saved === null || selection.year !== selection_Saved.year || selection.relation !== selection_Saved.relation);
     }
 
     function showEmpty() {
@@ -307,7 +320,7 @@
         }
 
         if (!response.ok) {
-            showStatus(`The next building could not be drawn (status ${response.status}).`);
+            showStatus(`The next building could not be drawn${refusalText(response.status)}`);
             return;
         }
 
@@ -369,7 +382,7 @@
         }
 
         if (!response.ok) {
-            showStatus(`The building could not be read (status ${response.status}).`);
+            showStatus(`The building could not be read${refusalText(response.status)}`);
             return;
         }
 
@@ -401,7 +414,8 @@
 
                 let response;
                 try {
-                    response = await digiUser.fetchWithAuth(getResolvedUrl('/ortodata/useryearbuilt'), {
+                    // Kept and sent again when the session has ended meanwhile.
+                    response = await digiUser.saveWithAuth(getResolvedUrl('/ortodata/useryearbuilt'), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(body)
@@ -418,10 +432,12 @@
                         // until after the next render, which clears the status line.
                         notFound = true;
                     } else {
-                        showStatus(`The answer could not be saved (status ${response.status}).`);
+                        showStatus(`The answer could not be saved${refusalText(response.status)}`);
                         return;
                     }
                 }
+
+                selection_Saved = selection;
             }
 
             pushRecent(buildingKey());
@@ -463,6 +479,16 @@
     elements.details.addEventListener('click', function () {
         const query = 'reference=' + encodeURIComponent(state.reference ?? '') + '&countyid=' + encodeURIComponent(state.countyId ?? '');
         window.open(getResolvedUrl('/building2D/detailsbyreference?' + query), '_blank');
+    });
+
+    digiUser.registerUnsavedWork(isUnsaved);
+
+    // A photo refused while the session was over took its card away with it.
+    document.addEventListener('digi:signed-in', function () {
+        for (const card of elements.grid.querySelectorAll('.ortodata-card[hidden]')) {
+            card.hidden = false;
+            card.querySelector('img').src = imageUrl(card.dataset.year);
+        }
     });
 
     state.countyIds = parseCountyIds();

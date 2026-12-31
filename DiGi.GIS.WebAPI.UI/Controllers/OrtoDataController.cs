@@ -17,7 +17,7 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
     /// <summary>
     /// Provides the Orto Data verification page and the endpoints it uses, each relaying to the GIS Web API with the visitor's session presented as a bearer token.
     /// <para>Distinct from <see cref="OrtoDatasController"/>, which serves the orthophoto coverage panel of the building details page. This controller is the whole of a standalone page: it draws a building that has photos but no user year built answer yet, shows one card per photo year, and records the reviewer's answer.</para>
-    /// <para>The page requires a session: the page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (<c>wwwroot/js/user.js</c>).</para>
+    /// <para>The page requires a session: the page action checks it with the user service (<c>Modify.RequireSessionAsync</c> of DiGi.User.WebAPI.UI), and every other action answers 401 without one, which <c>wwwroot/js/user.js</c> deals with.</para>
     /// <para>The <c>area/</c> actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object &#215; epoch, plus the read-only E3 validation summary of an area (issue #100). They are relays and nothing more - query names, bodies and statuses pass through as the sibling <c>/gis/ortoarea/</c> routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.</para>
     /// </summary>
     [Route("[controller]")]
@@ -38,19 +38,15 @@ namespace DiGi.GIS.WebAPI.UI.Controllers
         /// Returns the Orto Data verification page.
         /// <para>The page itself carries no building: its script draws one on load, either the next unverified building or the one named by the <c>countyid</c> and <c>reference</c> query values it reads itself. The optional repeated <c>countyids</c> confines the script's draws to those <c>building_2d</c> parts.</para>
         /// </summary>
-        /// <returns>An <see cref="IActionResult"/> holding the verification view, or a redirect to the sign-in page for an anonymous visitor.</returns>
+        /// <param name="cancellationToken">A cancellation token that can be used by the caller to cancel the asynchronous operation.</param>
+        /// <returns>An <see cref="IActionResult"/> holding the verification view, a redirect to the sign-in page without a session or with one that ended, or 503 when the session cannot be checked.</returns>
         [HttpGet("")]
-        public IActionResult Start()
+        public async Task<IActionResult> StartAsync(CancellationToken cancellationToken = default)
         {
-            string? tokenString = Request.Cookies[Constants.Default.UserTokenCookieName];
-            if (string.IsNullOrWhiteSpace(tokenString))
+            IActionResult? actionResult = await DiGi.User.WebAPI.UI.Modify.RequireSessionAsync(this, httpClientFactory, cancellationToken);
+            if (actionResult is not null)
             {
-                // The sign-in pattern of UserController.Login: only an address inside this application is ever
-                // returned to, so a crafted address cannot turn this redirect into an open redirector.
-                string returnUrl = HttpContext.Request.Path + HttpContext.Request.QueryString;
-                string loginUrl = Url.Content("~/login") + "?returnUrl=" + Uri.EscapeDataString(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"));
-
-                return Redirect(loginUrl);
+                return actionResult;
             }
 
             return View();

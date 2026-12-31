@@ -4,6 +4,9 @@
     ViewData["Robots"] = "noindex, nofollow";
 
     string returnUrl = ViewData["ReturnUrl"] as string ?? Url.Content("~/");
+
+    // Why the visitor is here - logged out, the session ended - in fixed words of DiGi.User.WebAPI.UI; often nothing.
+    string? loginNotice = ViewData["LoginNotice"] as string;
 }
 
 <div class="gis-panel">
@@ -17,6 +20,10 @@
             </svg>
         </div>
         <h2 class="gis-title gis-title-hero">Sign in</h2>
+        @if (loginNotice is not null)
+        {
+            <p class="digi-session-reason" role="status">@loginNotice</p>
+        }
         <p class="gis-hero-text">
             Sign in with the e-mail address and password of your DigiProject account. Accounts are created by the
             DigiProject team - there is no self-registration and no password reset here.

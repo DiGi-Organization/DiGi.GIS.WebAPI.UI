@@ -1190,7 +1190,7 @@ The reference text, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/lan
 
 Provides the Building Shape labelling page \(DiGi\.GIS\.WebAPI\.UI\#86\) and the endpoints it uses, each relaying to `gis/buildingshape` of the GIS Web API with the visitor's session presented as a bearer token\.
 
-The page is part of the Building Shape Accuracy feature (DiGi.GIS#12): a signed-in annotator labels the footprints of the fixed sample [BuildingShapeSampleKey](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.BuildingShapeSampleKey 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.BuildingShapeSampleKey') one by one, blind to the solver's answer. The page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (`wwwroot/js/user.js`).
+The page is part of the Building Shape Accuracy feature (DiGi.GIS#12): a signed-in annotator labels the footprints of the fixed sample [BuildingShapeSampleKey](DiGi.GIS.WebAPI.UI.Constants.md#DiGi.GIS.WebAPI.UI.Constants.Default.BuildingShapeSampleKey 'DiGi\.GIS\.WebAPI\.UI\.Constants\.Default\.BuildingShapeSampleKey') one by one, blind to the solver's answer. The page action checks the session with the user service (`Modify.RequireSessionAsync` of DiGi.User.WebAPI.UI), and every other action answers 401 without one, which `wwwroot/js/user.js` deals with.
 
 The relays store nothing and reinterpret nothing but one status: an upstream 404 of the next-item read means the annotator has labelled every item, answered here as the empty object `{}` so the page shows its finished state instead of an error. Every other status passes through; a service that answered nothing at all is 503.
 
@@ -1400,19 +1400,26 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is empty on success or carries the status the service answered with; 400 for an empty body, 401 without a session, 503 when the service answered nothing at all\.
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.BuildingShapeController.Start()'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.BuildingShapeController.StartAsync(System.Threading.CancellationToken)'></a>
 
-## BuildingShapeController\.Start\(\) Method
+## BuildingShapeController\.StartAsync\(CancellationToken\) Method
 
-Returns the Building Shape labelling page, or redirects an anonymous visitor to the sign\-in page\.
+Returns the Building Shape labelling page, for a visitor whose session the user service accepts\.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult Start();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> StartAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.BuildingShapeController.StartAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the labelling view, or a redirect to the sign\-in page\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the labelling view, a redirect to the sign\-in page without a session or with one that ended, or 503 when the session cannot be checked\.
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.CommunicationController'></a>
 
@@ -1664,17 +1671,22 @@ public class HomeController : Microsoft.AspNetCore.Mvc.Controller
 Inheritance [System\.Object](https://learn.microsoft.com/en-us/dotnet/api/system.object 'System\.Object') → [Microsoft\.AspNetCore\.Mvc\.ControllerBase](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controllerbase 'Microsoft\.AspNetCore\.Mvc\.ControllerBase') → [Microsoft\.AspNetCore\.Mvc\.Controller](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.controller 'Microsoft\.AspNetCore\.Mvc\.Controller') → HomeController
 ### Constructors
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.HomeController()'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.HomeController(System.Net.Http.IHttpClientFactory)'></a>
 
-## HomeController\(\) Constructor
+## HomeController\(IHttpClientFactory\) Constructor
 
 Initializes a new instance of the [HomeController](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.HomeController 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.HomeController') class\.
 
-The landing pages carry no data of their own, so nothing is injected here.
-
 ```csharp
-public HomeController();
+public HomeController(System.Net.Http.IHttpClientFactory httpClientFactory);
 ```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.HomeController(System.Net.Http.IHttpClientFactory).httpClientFactory'></a>
+
+`httpClientFactory` [System\.Net\.Http\.IHttpClientFactory](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.ihttpclientfactory 'System\.Net\.Http\.IHttpClientFactory')
+
+The factory of the client the session of the GIS Assistant page is checked with; the other pages ask nothing\.
 ### Methods
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.About()'></a>
@@ -1691,9 +1703,9 @@ public Microsoft.AspNetCore.Mvc.IActionResult About();
 [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') result\.
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.Assistant()'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.AssistantAsync(System.Threading.CancellationToken)'></a>
 
-## HomeController\.Assistant\(\) Method
+## HomeController\.AssistantAsync\(CancellationToken\) Method
 
 Returns the view for the GIS Assistant page: the AI assistant on a page of its own, opened in a new window
 by the assistant panel and by the home page \(DiGi\.GIS\.WebAPI\.UI\#90\)\.
@@ -1702,12 +1714,19 @@ The page carries no conversation of its own: its script continues the one whose 
             left in session storage, which a browser copies into a window opened by script.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult Assistant();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> AssistantAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.AssistantAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the assistant view, or a redirect to the sign\-in page for an anonymous visitor\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the assistant view, a redirect to the sign\-in page without a session or with one that ended, or 503 when the session cannot be checked\.
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.HomeController.Start()'></a>
 
@@ -1783,28 +1802,34 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 A [System\.Threading\.Tasks\.Task&lt;&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1') holding the area, a 400 Bad Request for an invalid identifier, or a 404 Not Found when the service answered nothing\.
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.Map(System.Nullable_System.Guid_)'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.MapAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken)'></a>
 
-## NodesMapController\.Map\(Nullable\<Guid\>\) Method
+## NodesMapController\.MapAsync\(Nullable\<Guid\>, CancellationToken\) Method
 
 Renders the results map of one workflow\.
 
-Only the signed-in owner of a workflow can read it, so a visitor without a session is sent to sign in and back.
+Only the signed-in owner of a workflow can read it, so a visitor without a session, or with one that ended, is sent to sign in and back.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult Map(System.Nullable<System.Guid> id);
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> MapAsync(System.Nullable<System.Guid> id, System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
 #### Parameters
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.Map(System.Nullable_System.Guid_).id'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.MapAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).id'></a>
 
 `id` [System\.Nullable&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')[System\.Guid](https://learn.microsoft.com/en-us/dotnet/api/system.guid 'System\.Guid')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1 'System\.Nullable\`1')
 
 The workflow\.
 
+<a name='DiGi.GIS.WebAPI.UI.Controllers.NodesMapController.MapAsync(System.Nullable_System.Guid_,System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
+
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the page, a 400 Bad Request without an identifier, or a redirect to the sign\-in page carrying this address as `returnUrl`\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the page, a 400 Bad Request without an identifier, a redirect to the sign\-in page carrying this address as `returnUrl`, or 503 when the session cannot be checked\.
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.OccupancyDataController'></a>
 
@@ -1878,7 +1903,7 @@ Provides the Orto Data verification page and the endpoints it uses, each relayin
 
 Distinct from [OrtoDatasController](DiGi.GIS.WebAPI.UI.Controllers.md#DiGi.GIS.WebAPI.UI.Controllers.OrtoDatasController 'DiGi\.GIS\.WebAPI\.UI\.Controllers\.OrtoDatasController'), which serves the orthophoto coverage panel of the building details page. This controller is the whole of a standalone page: it draws a building that has photos but no user year built answer yet, shows one card per photo year, and records the reviewer's answer.
 
-The page requires a session: the page action redirects an anonymous visitor to the sign-in page, and every other action answers 401, which the page script answers with one refresh attempt and then a sign-out (`wwwroot/js/user.js`).
+The page requires a session: the page action checks it with the user service (`Modify.RequireSessionAsync` of DiGi.User.WebAPI.UI), and every other action answers 401 without one, which `wwwroot/js/user.js` deals with.
 
 The `area/` actions serve the page's second mode, the Full-interpretation test areas (issue #84): epoch years and imagery for a bounding box, the area with its sampled cells and drawn objects, the footprint overlay, and the label read and upsert that record present / absent / indeterminate per object × epoch, plus the read-only E3 validation summary of an area (issue #100). They are relays and nothing more - query names, bodies and statuses pass through as the sibling `/gis/ortoarea/` routes define them (DiGi.GIS.WebAPI#74), so the UI stays a store-nothing session gate over that service.
 
@@ -2516,21 +2541,28 @@ A cancellation token that can be used by the caller to cancel the asynchronous o
 [System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
 An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') that is empty on success or carries the status the service answered with\.
 
-<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.Start()'></a>
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.StartAsync(System.Threading.CancellationToken)'></a>
 
-## OrtoDataController\.Start\(\) Method
+## OrtoDataController\.StartAsync\(CancellationToken\) Method
 
 Returns the Orto Data verification page\.
 
 The page itself carries no building: its script draws one on load, either the next unverified building or the one named by the `countyid` and `reference` query values it reads itself. The optional repeated `countyids` confines the script's draws to those `building_2d` parts.
 
 ```csharp
-public Microsoft.AspNetCore.Mvc.IActionResult Start();
+public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> StartAsync(System.Threading.CancellationToken cancellationToken=default(System.Threading.CancellationToken));
 ```
+#### Parameters
+
+<a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.StartAsync(System.Threading.CancellationToken).cancellationToken'></a>
+
+`cancellationToken` [System\.Threading\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken 'System\.Threading\.CancellationToken')
+
+A cancellation token that can be used by the caller to cancel the asynchronous operation\.
 
 #### Returns
-[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')  
-An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the verification view, or a redirect to the sign\-in page for an anonymous visitor\.
+[System\.Threading\.Tasks\.Task&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')[Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task-1 'System\.Threading\.Tasks\.Task\`1')  
+An [Microsoft\.AspNetCore\.Mvc\.IActionResult](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.mvc.iactionresult 'Microsoft\.AspNetCore\.Mvc\.IActionResult') holding the verification view, a redirect to the sign\-in page without a session or with one that ended, or 503 when the session cannot be checked\.
 
 <a name='DiGi.GIS.WebAPI.UI.Controllers.OrtoDataController.YearsAsync(System.Net.Http.HttpClient,string,System.Nullable_int_,string,System.Threading.CancellationToken)'></a>
 

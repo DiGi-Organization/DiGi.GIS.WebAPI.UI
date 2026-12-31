@@ -106,8 +106,7 @@
     const removeTool = 'remove'; // the dialog's fifth tool: removes a drawn polygon instead of marking a state
 
     function showStatus(message) {
-        elements.status.textContent = message;
-        elements.status.hidden = false;
+        elements.status.hidden = !digiUser.writeMessage(elements.status, message);
     }
 
     function hideStatus() {
@@ -303,9 +302,10 @@
         return { status: status, data: data };
     }
 
+    /** Sends a label or an outline; when the session has ended it is kept, and sent again after a new sign-in. */
     async function postJson(path, body) {
         try {
-            const response = await digiUser.fetchWithAuth(getResolvedUrl(path), {
+            const response = await digiUser.saveWithAuth(getResolvedUrl(path), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
@@ -323,7 +323,7 @@
         }
 
         if (status === 401) {
-            return 'Your session has expired. Sign in again.';
+            return digiUser.sessionRefusedText;
         }
 
         if (status === 400) {
@@ -1068,7 +1068,7 @@
             }
 
             if (result.status === 401) {
-                return 'Your session has expired. Sign in again.';
+                return digiUser.sessionRefusedText;
             }
 
             return `The label could not be saved (status ${result.status}).`;
@@ -1639,7 +1639,7 @@
         // A refused save outranks every later message: with saves running side by side, the success
         // of the next building would otherwise overwrite it before it was read.
         const text = dialog.error !== null ? dialog.error : message;
-        dialog.status.textContent = text;
+        digiUser.writeMessage(dialog.status, text);
         dialog.status.classList.toggle('is-error', dialog.error !== null);
     }
 
@@ -1755,7 +1755,7 @@
         }
 
         if (status === 401) {
-            return 'your session has expired. Sign in again.';
+            return digiUser.sessionRefusedText;
         }
 
         if (status === 403) {
@@ -1888,7 +1888,7 @@
             if (result.status === 0) {
                 setDialogStatus('The service could not be reached. The polygon was not saved; press Finish polygon to try again.');
             } else if (result.status === 401) {
-                setDialogStatus('Your session has expired. Sign in again.');
+                setDialogStatus(digiUser.sessionRefusedText);
             } else {
                 setDialogStatus(`The polygon could not be saved (status ${result.status}); press Finish polygon to try again.`);
             }
@@ -2198,6 +2198,23 @@
 
     elements.export.addEventListener('click', function () {
         exportCsv();
+    });
+
+    // A label is saved by the click that sets it (postJson); only an outline is drawn first and saved later.
+    digiUser.registerUnsavedWork(function () { return state.drawVertices.length > 0; });
+
+    // An identity that could not be read is asked for again, or the visitor's own labels stay read-only.
+    document.addEventListener('digi:signed-in', async function () {
+        if (state.identityState !== 'resolved' || state.interpreter !== null) {
+            return;
+        }
+
+        state.identityState = 'pending';
+        await ensureIdentity();
+        renderMarking();
+        if (dialog.root !== null && !dialog.root.hidden) {
+            renderDialogBrushes();
+        }
     });
 
     (async function start() {

@@ -28,11 +28,14 @@
     <link rel="stylesheet" href="~/css/digi-web.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gltf-viewer.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/gis-theme.css" asp-append-version="true" />
+    @* The notice of an ended session, which can appear on every page (DiGi.User.WebAPI.UI). *@
+    <link rel="stylesheet" href="~/css/session.css" asp-append-version="true" />
     <script>
         window.AppBaseUrl = '@Url.Content("~/")';
     </script>
 </head>
-<body class="gis-app-body">
+@* A page that needs a session is marked for wwwroot/js/user.js, which leaves it when the session ends. *@
+<body class="gis-app-body" data-digi-session="@(DiGi.User.WebAPI.UI.Query.IsSessionRequired(Context) ? "required" : null)">
     @{
         // The GIS Assistant page (Views/Home/Assistant.cshtml) is a window of its own: no header, no footer and no
         // control that folds them away.
@@ -60,10 +63,10 @@
     @{
         string currentPath = Context.Request.Path.Value ?? "";
 
-        // Whether a session is being shown, not what it is: the token sits in an HttpOnly cookie, so only its
-        // presence is knowable here. Should the token in it turn out to be spent, the first authenticated call
-        // says so and the page swaps the control back to signed out (wwwroot/js/user.js).
-        bool signedIn = Context.Request.Cookies.ContainsKey(DiGi.GIS.WebAPI.UI.Constants.Default.UserTokenCookieName);
+        // A private page and the sign-in page have checked the session with the user service. A public page makes no
+        // call for its header and goes by the cookie; should the session in it have ended, wwwroot/js/user.js finds
+        // out right after the page has loaded, swaps the control back to signed out and says so.
+        bool signedIn = DiGi.User.WebAPI.UI.Query.IsSignedIn(Context);
 
         // Returning to the sign-in page after signing in would leave the visitor staring at the form they just
         // used, so that one address returns home instead.
