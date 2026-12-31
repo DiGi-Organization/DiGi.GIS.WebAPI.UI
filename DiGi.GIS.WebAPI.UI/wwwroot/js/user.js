@@ -1325,6 +1325,16 @@ const digiUser = (function () {
     let refreshTimer = null;
     let expiresAt = null;
 
+    // A sleeping computer stops timers, and one set for the refresh point may come long after waking. A short beat
+    // comes soon after, and compares the clock with the expiry (checkExpiredSession).
+    const expiryBeat = 10 * 1000;
+    const answeredCheckGap = 60 * 1000;
+    const failedCheckGap = 5 * 1000;
+    let keepingAlive = null;
+    let lastCheck = 0;
+    let lastCheckAnswered = true;
+    let shielded = false;
+
     /**
      * Reads the session behind the cookie: whom it belongs to and when its token expires.
      *
@@ -1360,14 +1370,29 @@ const digiUser = (function () {
      *
      * Once the token must have expired - the visitor was away, or the computer slept - the service is asked
      * again, because another tab may have renewed it; a refused session ends here.
+     *
+     * One at a time: the timer and a visitor who comes back share it.
      */
-    async function keepAlive() {
+    function keepAlive() {
+        if (!keepingAlive) {
+            keepingAlive = renewOrEndSession().finally(function () {
+                keepingAlive = null;
+                settleShield();
+            });
+        }
+
+        return keepingAlive;
+    }
+
+    async function renewOrEndSession() {
         if (!isLoggedIn() || sessionEnded || loggingOut) {
             return;
         }
 
         if (expiresAt === null || Date.now() >= expiresAt) {
             const session = await readSession();
+            lastCheck = Date.now();
+            lastCheckAnswered = session.refused || session.expiresAt !== null;
             if (session.refused) {
                 endSession('ended');
                 return;
@@ -1375,6 +1400,13 @@ const digiUser = (function () {
 
             // Another account may be signed in by now, in another tab: this page still belongs to the first.
             sessionEmail = sessionEmail || session.email;
+
+            // No answer: the old expiry stays, so that the page still knows it has passed.
+            if (session.expiresAt === null) {
+                scheduleKeepAlive();
+                return;
+            }
+
             expiresAt = session.expiresAt;
         }
 
@@ -1412,6 +1444,51 @@ const digiUser = (function () {
     }
 
     /**
+     * Checks a session that must have expired by the clock, whatever noticed it: the beat, the visitor's first
+     * touch, or the network coming back.
+     *
+     * A page that needs a session is hidden from a visitor who was away until the check has answered. One with
+     * unsaved work is not, nor is one in use: an outage must not take the work out of sight.
+     *
+     * @param {boolean} away - Whether the visitor was away, beyond the active window.
+     */
+    function checkExpiredSession(away) {
+        if (!isLoggedIn() || loggingOut || expiresAt === null || Date.now() < expiresAt) {
+            return;
+        }
+
+        // Also bounds what a computer with a wrong clock asks for.
+        if (Date.now() - lastCheck < (lastCheckAnswered ? answeredCheckGap : failedCheckGap)) {
+            return;
+        }
+
+        if (away && isSessionRequired() && !hasUnsavedWork()) {
+            shielded = true;
+            document.documentElement.style.visibility = 'hidden';
+        }
+
+        keepAlive();
+    }
+
+    // After a check: shows the page again, or says why it stays hidden. A page being left stays hidden.
+    function settleShield() {
+        if (!shielded || (sessionEnded && !hasUnsavedWork())) {
+            return;
+        }
+
+        if (!sessionEnded && !lastCheckAnswered) {
+            showSessionNotice('warning', 'Your session could not be checked.', 'Trying again\u2026', null, false);
+            return;
+        }
+
+        shielded = false;
+        document.documentElement.style.visibility = '';
+        if (!sessionEnded) {
+            hideSessionNotice();
+        }
+    }
+
+    /**
      * Notices a session that ended while the page was not running: another tab, a sleeping computer, or a page
      * the browser kept and shows again after Back.
      */
@@ -1434,10 +1511,15 @@ const digiUser = (function () {
 
             if (sessionEnded) {
                 resumeSession();
-            } else if (expiresAt !== null && Date.now() >= expiresAt) {
-                keepAlive();
             }
         });
+
+        window.addEventListener('online', function () {
+            lastCheck = 0;
+            checkExpiredSession(isVisitorAway());
+        });
+
+        window.setInterval(function () { checkExpiredSession(isVisitorAway()); }, expiryBeat);
 
         window.addEventListener('pageshow', async function (event) {
             if (!event.persisted || (!sessionEnded && !isLoggedIn())) {
@@ -1463,12 +1545,18 @@ const digiUser = (function () {
         });
     }
 
+    function isVisitorAway() {
+        return Date.now() - lastActivity >= activeWindow;
+    }
+
     function setupKeepAlive() {
         const markActive = function () {
+            const away = isVisitorAway();
             lastActivity = Date.now();
+            checkExpiredSession(away);
         };
 
-        ['pointerdown', 'keydown', 'scroll', 'visibilitychange'].forEach(function (name) {
+        ['pointerdown', 'keydown', 'scroll', 'visibilitychange', 'focus'].forEach(function (name) {
             window.addEventListener(name, markActive, { passive: true });
         });
 
