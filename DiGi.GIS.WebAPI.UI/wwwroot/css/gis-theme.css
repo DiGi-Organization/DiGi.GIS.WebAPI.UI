@@ -2507,8 +2507,10 @@ body.ortodata-epoch-open {
         }
 
 @media (max-width: 1100px) {
+    /* minmax(0, ...) and not 1fr: a 1fr track is never narrower than its content, so the unwrapped name of a
+       selected column made every card wider than a phone screen. */
     .gis-typology-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
         .gis-typology-layout > .gis-card,
